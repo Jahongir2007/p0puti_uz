@@ -17,6 +17,7 @@ import {
   UserRound,
   Users,
   Luggage,
+  MapPin,
   Timer,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -24,6 +25,7 @@ import { getTelegramUserVehicles } from "../api/vehicle.api";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { postTelegramUserAd } from "../api/ad.api";
 import { CityInput } from "../components/cityInput.component";
+import { samePlace } from "../utils/locations";
 import { BottomSheet } from "../components/bottomSheet.component";
 import { PriceInput } from "../components/priceInput.component";
 import { DatePickerSheet } from "../components/datePicker.component";
@@ -40,6 +42,7 @@ const RESULTS = {
   AD_DUPLICATE: { tone: "warning", icon: CalendarClock, key: "errors.AD_DUPLICATE" },
   AD_TOO_CLOSE: { tone: "warning", icon: Clock, key: "errors.AD_TOO_CLOSE" },
   AD_IN_PAST: { tone: "warning", icon: History, key: "errors.AD_IN_PAST" },
+  SAME_CITY: { tone: "warning", icon: MapPin, key: "errors.SAME_CITY" },
   INVALID_INPUT: { tone: "warning", icon: TriangleAlert, key: "errors.INVALID_INPUT" },
   unknown: { tone: "error", icon: CircleX, key: "error" },
 };
@@ -148,6 +151,9 @@ function CreateAdPage({ onNavigate }) {
   };
 
   // A driver without a saved car can't post (vehicleId would be 0)
+  // Nothing goes from a city to itself (the server refuses it too: SAME_CITY)
+  const sameCity = samePlace(from, to);
+
   const driverHasNoVehicle =
     role === "driver" && !isVehiclesLoading && !(vehicles?.length > 0);
 
@@ -255,6 +261,11 @@ function CreateAdPage({ onNavigate }) {
                 iconClass="text-rose-500"
                 required
               />
+              {sameCity && (
+                <p role="alert" className="px-1 text-xs font-medium text-rose-500">
+                  {t("route.same")}
+                </p>
+              )}
             </div>
 
             {/* Date and time: each opens its own sheet */}
@@ -481,7 +492,7 @@ function CreateAdPage({ onNavigate }) {
             {/* Submit */}
             <button
               type="submit"
-              disabled={isCreatingAd || (role === "driver" && isVehiclesLoading) || driverHasNoVehicle}
+              disabled={isCreatingAd || (role === "driver" && isVehiclesLoading) || driverHasNoVehicle || sameCity}
               className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 text-sm font-semibold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-50"
             >
               <Send className="h-4 w-4" />

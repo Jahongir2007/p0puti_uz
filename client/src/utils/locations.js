@@ -79,6 +79,12 @@ export function searchLocations(query, limit = 8) {
   return [...citiesFirst(starts), ...citiesFirst(contains)].slice(0, limit);
 }
 
+// The same place, however it was typed: "Toshkent", " toshkent ", "Ташкент"
+export function samePlace(a, b) {
+  const key = (s) => normalize(exactLocation(s ?? "")?.name ?? s ?? "");
+  return key(a) !== "" && key(a) === key(b);
+}
+
 export function exactLocation(query) {
   const q = normalize(query);
   return INDEX.find((l) => l.keys.includes(q));
