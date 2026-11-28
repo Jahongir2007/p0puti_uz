@@ -25,7 +25,7 @@ function App() {
         <div>
           {activeSection === "home" && <Home onNavigate={navigate} />}
           {activeSection === "search" && <Search onNavigate={navigate}/>}
-          {activeSection === "create" && <CreateAd />}
+          {activeSection === "create" && <CreateAd onNavigate={navigate} />}
           {activeSection === "profile" && <Profile onNavigate={navigate} />}
           {activeSection === "ad" && <AdPage adId={adId} onNavigate={navigate} />}
           {activeSection === "userAds" && <UserAdsPage onNavigate={navigate}/>}

@@ -21,6 +21,7 @@ function server({ login = () => loggedIn } = {}) {
   return fakeServer((config) => {
     if (config.url === "/auth/telegram") return login();
     if (config.url === "/ad/latest") return [200, { success: true, data: [latestAd], nextCursor: null }];
+    if (config.url === "/vehicle") return [200, []];
     if (config.url === "/ad/5") return [200, { success: true, data: { ad: latestAd, related: [] } }];
     throw new Error(`Unexpected request: ${config.url}`);
   });
@@ -53,6 +54,16 @@ describe("App", () => {
     renderWithApp(<App />);
     fireEvent.click(await screen.findByRole("button", { name: "Qaytadan urinish" }, { timeout: 3000 }));
     expect(await screen.findByRole("button", { name: /Toshkent → Samarqand/ })).toBeTruthy();
+  });
+
+  it("the create-ad page's back button goes home", async () => {
+    server();
+    renderWithApp(<App />);
+    await screen.findByRole("button", { name: /Toshkent → Samarqand/ });
+    fireEvent.click(within(navbar()).getByRole("button", { name: "E’lon" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Orqaga" }));
+    expect(await screen.findByRole("button", { name: /Toshkent → Samarqand/ })).toBeTruthy();
+    expect(within(navbar()).getByRole("button", { name: "Bosh sahifa" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("switches pages with the navbar, and hides the navbar on an ad's page", async () => {

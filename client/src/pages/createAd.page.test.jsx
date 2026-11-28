@@ -118,6 +118,16 @@ describe("Create ad page: driver", () => {
   });
 });
 
+describe("Create ad page: back button", () => {
+  it("goes back home", async () => {
+    server();
+    const onNavigate = vi.fn();
+    renderWithApp(<CreateAdPage onNavigate={onNavigate} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Orqaga" }));
+    expect(onNavigate).toHaveBeenCalledWith("home");
+  });
+});
+
 describe("Create ad page: passenger", () => {
   it("posts without a car and sends whether others may join", async () => {
     const api = server({ vehicles: [] });
