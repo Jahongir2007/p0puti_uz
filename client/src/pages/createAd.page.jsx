@@ -67,7 +67,7 @@ function PickerTile({ icon: Icon, iconClass, label, value, onClick }) {
   );
 }
 
-function CreateAdPage() {
+function CreateAdPage({ onNavigate }) {
   const { t } = useTranslation("createAd");
   const queryClient = useQueryClient();
 
@@ -196,6 +196,7 @@ function CreateAdPage() {
           <button
             type="button"
             aria-label={t("back")}
+            onClick={() => onNavigate("home")}
             className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-slate-100 transition active:scale-95"
           >
             <ArrowLeft className="h-5 w-5 text-slate-700" />
