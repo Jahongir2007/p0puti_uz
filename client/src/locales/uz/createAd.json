@@ -42,7 +42,7 @@
   "price": {
     "driverLabel": "Narxi (1 kishi uchun)",
     "passengerLabel": "Taklifingiz",
-    "placeholder": "Masalan: 100000",
+    "placeholder": "Masalan: 100 000",
     "currency": "so‘m"
   },
   "vehicle": {

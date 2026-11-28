@@ -62,6 +62,7 @@ describe("Search page", () => {
     const onNavigate = renderPage();
     expect(await screen.findByText(/So‘nggi e’lonlar \(2\)/)).toBeTruthy();
     expect(screen.getByText("Chevrolet Cobalt (oq)")).toBeTruthy();
+    expect(screen.getByText(/^150\s000$/)).toBeTruthy(); // thousands split by a space, not "150,000"
 
     fireEvent.click(results()[0]);
     expect(onNavigate).toHaveBeenCalledWith("ad", "1");

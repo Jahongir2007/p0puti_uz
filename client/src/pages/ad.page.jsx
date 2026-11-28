@@ -16,21 +16,20 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAd } from "../queries/getAdById.query";
-import { formatDeparture } from "../utils/helpers";
+import { formatDeparture, groupDigits } from "../utils/helpers";
 import { localizedName } from "../utils/locations";
 
 const tg = window.Telegram?.WebApp;
 
 /* ---------- helpers ---------- */
 
-// Returns a price formatter for the current language
+// Returns a price formatter: 150000 → "150 000 so‘m" / "150 000 сум"
 function usePriceFormatter() {
-  const { t, i18n } = useTranslation("ad");
-  const locale = i18n.language === "ru" ? "ru-RU" : "uz-UZ";
+  const { t } = useTranslation("ad");
 
   return (price) => {
     if (price == null) return null;
-    return t("price", { value: new Intl.NumberFormat(locale).format(price) });
+    return t("price", { value: groupDigits(price) });
   };
 }
 

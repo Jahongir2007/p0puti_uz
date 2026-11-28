@@ -46,7 +46,7 @@
   "price": {
     "driverLabel": "Цена (за 1 человека)",
     "passengerLabel": "Ваше предложение",
-    "placeholder": "Например: 100000",
+    "placeholder": "Например: 100 000",
     "currency": "сум"
   },
   "vehicle": {
