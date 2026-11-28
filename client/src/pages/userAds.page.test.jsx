@@ -121,7 +121,7 @@ describe("My ads page", () => {
     renderPage();
 
     fireEvent.click(await screen.findByRole("button", { name: "Tahrirlash" }));
-    fireEvent.change(screen.getByDisplayValue("150000"), { target: { value: "120000" } });
+    fireEvent.change(screen.getByDisplayValue("150 000"), { target: { value: "120 000" } });
     fireEvent.click(screen.getByRole("button", { name: "Oshirish" }));
     fireEvent.change(screen.getByDisplayValue("Konditsioner bor"), { target: { value: "  Bagaj bor  " } });
     fireEvent.click(screen.getByRole("button", { name: "Saqlash" }));

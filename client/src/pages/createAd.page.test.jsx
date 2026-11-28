@@ -23,7 +23,7 @@ function server({ vehicles = [cobalt], postAnswer = [201, { success: true, queue
 async function fillAndSubmit() {
   fireEvent.change(await screen.findByPlaceholderText("Jo‘nash shahri"), { target: { value: "Toshkent" } });
   fireEvent.change(screen.getByPlaceholderText("Borish shahri"), { target: { value: "Samarqand" } });
-  fireEvent.change(screen.getByPlaceholderText("Masalan: 100000"), { target: { value: "150000" } });
+  fireEvent.change(screen.getByPlaceholderText("Masalan: 100 000"), { target: { value: "150000" } });
   const submit = screen.getByRole("button", { name: "E’lon joylashtirish" });
   await waitFor(() => expect(submit.disabled).toBe(false)); // waits for the cars to load
   fireEvent.click(submit);

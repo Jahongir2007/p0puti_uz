@@ -25,6 +25,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { postTelegramUserAd } from "../api/ad.api";
 import { CityInput } from "../components/cityInput.component";
 import { BottomSheet } from "../components/bottomSheet.component";
+import { PriceInput } from "../components/priceInput.component";
 import { DatePickerSheet } from "../components/datePicker.component";
 import { ExactTimePickerSheet } from "../components/exactTimePicker.component";
 import { DurationPickerSheet } from "../components/durationPicker.component";
@@ -342,11 +343,11 @@ function CreateAdPage({ onNavigate }) {
                   <p className="text-[11px] font-medium text-slate-400">
                     {role === "driver" ? t("price.driverLabel") : t("price.passengerLabel")}
                   </p>
-                  <input
-                    type="number"
+                  <PriceInput
                     required
                     value={price}
-                    onChange={(e) => setPrice(e.target.value)}
+                    onChange={setPrice}
+                    aria-label={role === "driver" ? t("price.driverLabel") : t("price.passengerLabel")}
                     placeholder={t("price.placeholder")}
                     className="w-full bg-transparent text-sm font-semibold text-slate-900 outline-none placeholder:text-slate-400"
                   />

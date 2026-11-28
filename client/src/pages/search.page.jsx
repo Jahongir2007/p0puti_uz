@@ -15,7 +15,7 @@ import { useTranslation } from "react-i18next";
 import { useMe } from "../queries/me.query";
 import { useLatestAds } from "../queries/latestAds.query";
 import { useInfiniteScroll } from "../hooks/useInfiniteScroll.hook";
-import { formatDeparture } from "../utils/helpers";
+import { formatDeparture, groupDigits } from "../utils/helpers";
 import { useSearchAds } from "../queries/searchAds.query";
 import { CityInput } from "../components/cityInput.component";
 import { localizedName } from "../utils/locations";
@@ -37,7 +37,6 @@ const isDriverAd = (ad) =>
 function RideCard({ ad, onClick }) {
   const { t, i18n } = useTranslation("search");
   const lang = i18n.language;
-  const numberLocale = lang === "ru" ? "ru-RU" : "uz-UZ";
 
   const { day, date, time } = formatDeparture(ad.departureTime, lang);
 
@@ -52,7 +51,7 @@ function RideCard({ ad, onClick }) {
     : t("card.passenger");
 
   const price =
-    ad.price != null ? new Intl.NumberFormat(numberLocale).format(Number(ad.price)) : null;
+    ad.price != null ? groupDigits(ad.price) : null;
 
   const arrival = ad.arrivalTime
     ? formatDeparture(ad.arrivalTime, lang).time

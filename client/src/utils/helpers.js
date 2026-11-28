@@ -44,3 +44,9 @@ export function formatMonthYear(iso, lang = i18n.resolvedLanguage) {
   const d = new Date(new Date(iso).getTime() + TASHKENT_OFFSET);
   return `${L.months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
+
+// 100000 → "100 000": thousands split by a non-breaking space, as prices are written in Uzbekistan
+// (and Russia). Done by hand because browsers disagree for uz-UZ: Chrome shows "100,000".
+export function groupDigits(n) {
+  return String(Math.trunc(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00A0");
+}

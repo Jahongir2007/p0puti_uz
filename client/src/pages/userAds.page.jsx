@@ -19,6 +19,8 @@ import { formatDeparture } from "../utils/helpers";
 import { localizedName } from "../utils/locations";
 import { showConfirm } from "../utils/telegram";
 import { BottomSheet } from "../components/bottomSheet.component";
+import { PriceInput } from "../components/priceInput.component";
+import { groupDigits } from "../utils/helpers";
 
 const tg = window.Telegram?.WebApp;
 
@@ -47,10 +49,9 @@ function UserAdCard({ ad, onOpen }) {
   const updateAd = useUpdateUserAd();
 
   const { day, date, time } = formatDeparture(ad.departureTime, lang);
-  const numberLocale = lang === "ru" ? "ru-RU" : "uz-UZ";
   const price =
     ad.price != null
-      ? t("price", { value: new Intl.NumberFormat(numberLocale).format(Number(ad.price)) })
+      ? t("price", { value: groupDigits(ad.price) })
       : t("negotiable");
 
   const handleDelete = async () => {
@@ -120,12 +121,11 @@ function UserAdCard({ ad, onOpen }) {
         <form onSubmit={handleSave} className="mt-4 space-y-3 border-t border-slate-100 pt-4">
           <div className="rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-100">
             <p className="text-[11px] font-medium text-slate-400">{t("form.price")}</p>
-            <input
-              type="number"
-              min="0"
+            <PriceInput
               required
               value={form.price}
-              onChange={(e) => setForm({ ...form, price: e.target.value })}
+              onChange={(price) => setForm({ ...form, price })}
+              aria-label={t("form.price")}
               className="w-full bg-transparent text-sm font-semibold text-slate-900 outline-none"
             />
           </div>
