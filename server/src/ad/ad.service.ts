@@ -198,6 +198,10 @@ export class AdService {
                 return { success: false as const, error: 'Invalid cursor' };
             }
 
+            if(fromLocation.toLowerCase().trim() === toLocation.toLowerCase().trim()){
+                return { success: false as const, error: "Same city search is not allowed" }
+            }
+
             const take = Math.min(Math.max(limit, 1), 50);
             const seats = Math.max(Number(passengers) || 1, 1);
 
