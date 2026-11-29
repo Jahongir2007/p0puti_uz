@@ -34,6 +34,7 @@ import { BottomSheet } from "../components/bottomSheet.component";
 import { useUserAds } from "../queries/userAds.query";
 import { openSupport, supportUsername } from "../utils/support";
 import { formatMonthYear } from "../utils/helpers";
+import { CarModelSheet } from "../components/carModelPicker.component";
 
 // Error sheet for a failed add/edit/delete. Texts: vehicle.<key>.title / .message in profile.json
 const vehicleErrorSheet = (error, fallbackKey) =>
@@ -67,22 +68,6 @@ const LANGUAGES = [
   { code: "ru", label: "Русский", native: "Russian" },
 ];
 
-// Popular car brands and models in Uzbekistan
-const CAR_BRANDS = {
-  Chevrolet: [
-    "Cobalt", "Gentra (Lacetti)", "Damas", "Labo", "Onix", "Tracker", "Malibu 2",
-    "Captiva 5", "Tahoe", "Traverse", "Monza", "Spark", "Nexia 3", "Captiva", "Malibu",
-  ],
-  BYD: ["Song Plus EV / DM-i", "Chazor", "Han", "Tang", "Yuan Plus (Atto 3)", "Seagull", "Dolphin", "Seal"],
-  Kia: ["K5", "Seltos", "Sportage", "Sorento", "Carnival", "Cerato", "Sonet", "EV6"],
-  Chery: ["Tiggo 7 Pro", "Tiggo 8 Pro / Max", "Tiggo 4 Pro", "Arrizo 6 Pro", "Explore 06"],
-  Haval: ["Jolion", "H6", "M6", "Dargo", "H9"],
-  Hyundai: ["Elantra", "Tucson", "Santa Fe", "Sonata", "Creta", "Accent / Solaris", "Palisade"],
-  Toyota: ["Camry", "Corolla", "Land Cruiser 300", "Prado", "RAV4", "Highlander"],
-  Lada: ["Vesta", "Granta", "Niva Legend", "Niva Travel", "Largus"],
-  Jetour: ["Dashing", "X70 Plus", "X90 Plus", "T2"],
-  Geely: ["Coolray", "Monjaro", "Tugella", "Geometry E"],
-};
 
 function Toggle({ checked, onChange, label }) {
   return (
@@ -205,7 +190,8 @@ function ThemePicker({ current, onSelect, onBack }) {
 
 function VehicleForm({ title, form, setForm, onSubmit, onCancel, isPending, submitLabel }) {
   const { t } = useTranslation("profile");
-  const models = form.brand ? CAR_BRANDS[form.brand] : null;
+  const [picking, setPicking] = useState(false); // the brand/model sheet is open
+  const hasCar = Boolean(form.brand && form.model);
 
   return (
     <div className="rounded-2xl border border-slate-100 bg-white p-4">
@@ -227,49 +213,22 @@ function VehicleForm({ title, form, setForm, onSubmit, onCancel, isPending, subm
           });
         }}
       >
-        <select
-          value={form.brand}
-          onChange={(e) => setForm({ ...form, brand: e.target.value, model: "" })}
-          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-900 outline-none focus:border-slate-400"
-          required
+        {/* Brand and model, chosen in a sheet */}
+        <button
+          type="button"
+          onClick={() => setPicking(true)}
+          aria-haspopup="dialog"
+          className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left transition active:scale-[0.99]"
         >
-          <option value="" disabled>
-            {t("vehicle.selectBrand")}
-          </option>
-          {Object.keys(CAR_BRANDS).map((brand) => (
-            <option key={brand} value={brand}>
-              {brand}
-            </option>
-          ))}
-        </select>
-
-        {models ? (
-          <select
-            value={form.model}
-            onChange={(e) => setForm({ ...form, model: e.target.value })}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-900 outline-none focus:border-slate-400"
-            required
-          >
-            <option value="" disabled>
-              {t("vehicle.selectModel")}
-            </option>
-            {models.map((model) => (
-              <option key={model} value={model}>
-                {model}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <input
-            type="text"
-            value={form.model}
-            onChange={(e) => setForm({ ...form, model: e.target.value })}
-            placeholder={form.brand ? t("vehicle.modelInput") : t("vehicle.modelPlaceholder")}
-            disabled={!form.brand}
-            className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-slate-400 disabled:bg-slate-50 disabled:text-slate-400"
-            required
-          />
-        )}
+          <CarFront className="h-5 w-5 shrink-0 text-slate-500" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] font-medium text-slate-400">{t("vehicle.carLabel")}</span>
+            <span className={`block truncate text-sm font-semibold ${hasCar ? "text-slate-900" : "text-slate-400"}`}>
+              {hasCar ? `${form.brand} ${form.model}` : t("vehicle.pickCar")}
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+        </button>
 
         <input
           type="text"
@@ -291,12 +250,25 @@ function VehicleForm({ title, form, setForm, onSubmit, onCancel, isPending, subm
 
         <button
           type="submit"
-          disabled={isPending}
+          disabled={isPending || !hasCar}
           className="w-full rounded-xl bg-slate-900 py-3 text-sm font-bold text-white disabled:opacity-50"
         >
           {isPending ? t("vehicle.saving") : submitLabel}
         </button>
       </form>
+
+      {/* Outside the <form>: Enter in the sheet's own fields mustn't save the car */}
+      {picking && (
+        <CarModelSheet
+          brand={form.brand}
+          model={form.model}
+          onSelect={({ brand, model }) => {
+            setForm({ ...form, brand, model });
+            setPicking(false);
+          }}
+          onClose={() => setPicking(false)}
+        />
+      )}
     </div>
   );
 }

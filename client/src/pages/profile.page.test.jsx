@@ -66,10 +66,20 @@ function renderPage() {
 }
 
 // Opens the add form and fills it in
+// The brand/model tile → its sheet: a brand, then a model
+const carTile = () => screen.getByRole("button", { name: /^Marka va model/ });
+const sheet = () => screen.getByRole("dialog");
+async function pickCar(brand, model) {
+  fireEvent.click(carTile());
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: new RegExp(`^${brand} \\d+ ta model`) }));
+  fireEvent.click(within(sheet()).getByRole("button", { name: model }));
+  fireEvent.animationEnd(sheet());
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+}
+
 async function fillCarForm({ brand = "Chevrolet", model = "Gentra (Lacetti)", color = "  Qora ", plate = " 01 a  123 bc " } = {}) {
   fireEvent.click(await screen.findByRole("button", { name: "Avtomobil qo‘shish" }));
-  fireEvent.change(screen.getByDisplayValue("Markani tanlang"), { target: { value: brand } });
-  fireEvent.change(screen.getByDisplayValue("Modelni tanlang"), { target: { value: model } });
+  await pickCar(brand, model);
   fireEvent.change(screen.getByPlaceholderText("Rang (Masalan: Oq, Qora)"), { target: { value: color } });
   fireEvent.change(screen.getByPlaceholderText("Davlat raqami (01 A 777 AA)"), { target: { value: plate } });
   fireEvent.click(screen.getByRole("button", { name: "Avtomobilni saqlash" }));
@@ -147,8 +157,7 @@ describe("Profile page: cars", () => {
     renderPage();
 
     fireEvent.click(await screen.findByRole("button", { name: "Tahrirlash" }));
-    expect(screen.getByDisplayValue("Chevrolet")).toBeTruthy();
-    expect(screen.getByDisplayValue("Cobalt")).toBeTruthy();
+    expect(carTile().textContent).toContain("Chevrolet Cobalt");
     fireEvent.change(screen.getByDisplayValue("Oq"), { target: { value: "Kumush" } });
     fireEvent.click(screen.getByRole("button", { name: "O‘zgarishlarni saqlash" }));
 
@@ -206,6 +215,79 @@ describe("Profile page: cars", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Haydovchi rejimi" }));
     expect(screen.queryByText("Chevrolet Cobalt")).toBeNull();
     expect(screen.getByText("Faqat yo'lovchi sifatida")).toBeTruthy();
+  });
+});
+
+describe("Profile page: the brand and model sheet", () => {
+  it("can't save a new car before a brand and model are chosen", async () => {
+    server();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Avtomobil qo‘shish" }));
+    expect(carTile().textContent).toContain("Marka va modelni tanlang");
+    expect(screen.getByRole("button", { name: "Avtomobilni saqlash" }).disabled).toBe(true);
+    await pickCar("Kia", "K5");
+    expect(carTile().textContent).toContain("Kia K5");
+    expect(screen.getByRole("button", { name: "Avtomobilni saqlash" }).disabled).toBe(false);
+  });
+
+  it("opens on the car's brand when editing, its model marked; back to all brands from there", async () => {
+    server();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Tahrirlash" }));
+    fireEvent.click(carTile());
+    const dialog = await screen.findByRole("dialog", { name: "Modelni tanlang" });
+    expect(within(dialog).getByRole("button", { name: "Cobalt" }).getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Barcha markalar" }));
+    expect(within(dialog).getByRole("button", { name: /^Chevrolet 15 ta model/ }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Haval/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Jolion" }));
+    fireEvent.animationEnd(dialog);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(carTile().textContent).toContain("Haval Jolion");
+  });
+
+  it("takes a car that isn't in the list, typed by hand", async () => {
+    const api = server();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Avtomobil qo‘shish" }));
+    fireEvent.click(carTile());
+    // a Chevrolet model that's missing: the brand is filled in for you
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /^Chevrolet/ }));
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Ro‘yxatda yo‘q" }));
+    expect(within(sheet()).getByRole("textbox", { name: "Marka" }).value).toBe("Chevrolet");
+    const done = within(sheet()).getByRole("button", { name: "Tayyor" });
+    expect(done.disabled).toBe(true); // no model yet
+    fireEvent.change(within(sheet()).getByRole("textbox", { name: "Model" }), { target: { value: "  Matiz " } });
+    fireEvent.click(done);
+    fireEvent.animationEnd(sheet());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    fireEvent.change(screen.getByPlaceholderText("Rang (Masalan: Oq, Qora)"), { target: { value: "Sariq" } });
+    fireEvent.change(screen.getByPlaceholderText("Davlat raqami (01 A 777 AA)"), { target: { value: "01 b 555 bb" } });
+    fireEvent.click(screen.getByRole("button", { name: "Avtomobilni saqlash" }));
+    await waitFor(() => expect(api.sent("post /vehicle")).toHaveLength(1));
+    expect(JSON.parse(api.sent("post /vehicle")[0].data)).toMatchObject({ brand: "Chevrolet", model: "Matiz" });
+  });
+
+  it("'Boshqa marka' starts with both fields empty", async () => {
+    server();
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Avtomobil qo‘shish" }));
+    fireEvent.click(carTile());
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Boshqa marka" }));
+    expect(within(sheet()).getByRole("textbox", { name: "Marka" }).value).toBe("");
+    expect(within(sheet()).getByRole("textbox", { name: "Model" }).value).toBe("");
+  });
+
+  it("opens a car that isn't in the list on the typed fields, with its values", async () => {
+    server({ vehicles: [{ ...cobalt, brand: "Daewoo", model: "Nexia 2" }] });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Tahrirlash" }));
+    fireEvent.click(carTile());
+    const dialog = await screen.findByRole("dialog", { name: "Marka va modelni yozing" });
+    expect(within(dialog).getByRole("textbox", { name: "Marka" }).value).toBe("Daewoo");
+    expect(within(dialog).getByRole("textbox", { name: "Model" }).value).toBe("Nexia 2");
   });
 });
 
