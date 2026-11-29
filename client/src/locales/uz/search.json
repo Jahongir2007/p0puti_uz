@@ -29,7 +29,10 @@
     "empty": "Hozircha e’lonlar yo‘q",
     "emptySearch": "Bu yo‘nalish bo‘yicha e’lon topilmadi",
     "loadingMore": "Yuklanmoqda...",
-    "end": "Hammasi shu"
+    "end": "Hammasi shu",
+    "count_one": "{{count}} ta e’lon",
+    "count_other": "{{count}} ta e’lon",
+    "countMore": "{{count}} tadan ko‘p e’lon"
   },
   "card": {
     "driver": "Haydovchi",

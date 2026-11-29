@@ -81,6 +81,8 @@ body {
 .dark .bg-emerald-50\/70 { background-color: color-mix(in oklab, color-mix(in oklab, var(--color-emerald-500) 16%, #151e2e) 70%, transparent); }
 .dark .bg-rose-100 { background-color: color-mix(in oklab, var(--color-rose-500) 26%, #151e2e); }
 .dark .bg-rose-50 { background-color: color-mix(in oklab, var(--color-rose-500) 16%, #151e2e); }
+.dark .bg-rose-50\/60 { background-color: color-mix(in oklab, color-mix(in oklab, var(--color-rose-500) 16%, #151e2e) 60%, transparent); }
+.dark .bg-sky-100 { background-color: color-mix(in oklab, var(--color-sky-500) 26%, #151e2e); }
 .dark .bg-sky-50 { background-color: color-mix(in oklab, var(--color-sky-500) 16%, #151e2e); }
 .dark .bg-sky-50\/60 { background-color: color-mix(in oklab, color-mix(in oklab, var(--color-sky-500) 16%, #151e2e) 60%, transparent); }
 .dark .bg-violet-50 { background-color: color-mix(in oklab, var(--color-violet-500) 16%, #151e2e); }
@@ -92,6 +94,7 @@ body {
 .dark .ring-amber-50 { --tw-ring-color: color-mix(in oklab, var(--color-amber-500) 9%, #151e2e); }
 .dark .ring-emerald-100\/80 { --tw-ring-color: color-mix(in oklab, color-mix(in oklab, var(--color-emerald-500) 16%, #151e2e) 80%, transparent); }
 .dark .ring-emerald-50 { --tw-ring-color: color-mix(in oklab, var(--color-emerald-500) 9%, #151e2e); }
+.dark .ring-rose-100 { --tw-ring-color: color-mix(in oklab, var(--color-rose-500) 16%, #151e2e); }
 .dark .ring-rose-50 { --tw-ring-color: color-mix(in oklab, var(--color-rose-500) 9%, #151e2e); }
 .dark .ring-rose-50\/50 { --tw-ring-color: color-mix(in oklab, color-mix(in oklab, var(--color-rose-500) 9%, #151e2e) 50%, transparent); }
 .dark .ring-sky-100 { --tw-ring-color: color-mix(in oklab, var(--color-sky-500) 16%, #151e2e); }

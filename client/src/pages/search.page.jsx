@@ -18,6 +18,7 @@ import { useInfiniteScroll } from "../hooks/useInfiniteScroll.hook";
 import { formatDeparture, groupDigits } from "../utils/helpers";
 import { useSearchAds } from "../queries/searchAds.query";
 import { CityInput } from "../components/cityInput.component";
+import { CountBadge } from "../components/countBadge.component";
 import { localizedName, samePlace } from "../utils/locations";
 import { tashkentHour, tashkentToday } from "../utils/calendar";
 import { useShortDate } from "../hooks/useShortDate.hook";
@@ -389,9 +390,15 @@ function SearchPage({ onNavigate }) {
         {/* Results */}
         <section className="mt-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="flex items-center text-base font-bold text-slate-900">
               {isSearching ? t("results.search") : t("results.latest")}
-              {!isLoading && ` (${visibleAds.length})`}
+              {!isLoading && (
+                <CountBadge
+                  count={visibleAds.length}
+                  more={hasNextPage}
+                  label={t(hasNextPage ? "results.countMore" : "results.count", { count: visibleAds.length })}
+                />
+              )}
             </h2>
             {isSearching && (
               <button

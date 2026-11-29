@@ -60,7 +60,7 @@ describe("Search page", () => {
   it("shows the latest ads before searching, and opens one when tapped", async () => {
     server();
     const onNavigate = renderPage();
-    expect(await screen.findByText(/So‘nggi e’lonlar \(2\)/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "So‘nggi e’lonlar 2 ta e’lon" })).toBeTruthy();
     expect(screen.getByText("Chevrolet Cobalt (oq)")).toBeTruthy();
     expect(screen.getByText(/^150\s000$/)).toBeTruthy(); // thousands split by a space, not "150,000"
 
@@ -74,7 +74,7 @@ describe("Search page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Oshirish" }));
     fireEvent.click(screen.getByRole("button", { name: "Qidirish" }));
 
-    expect(await screen.findByText(/Qidiruv natijalari \(1\)/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Qidiruv natijalari 1 ta e’lon" })).toBeTruthy();
     expect(api.searches()).toEqual([
       expect.objectContaining({ from: "Zarafshon", to: "Toshkent", date: tashkentToday(), passenger: 2 }),
     ]);
@@ -82,7 +82,7 @@ describe("Search page", () => {
     expect(api.searches()[0].time).toBeUndefined(); // any time of the day
 
     fireEvent.click(screen.getByRole("button", { name: "Tozalash" }));
-    expect(await screen.findByText(/So‘nggi e’lonlar \(2\)/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "So‘nggi e’lonlar 2 ta e’lon" })).toBeTruthy();
   });
 
   it("won't search from a city to itself, and says why", async () => {
@@ -123,13 +123,13 @@ describe("Search page", () => {
   it("with the 'drivers only' filter: hides passenger ads and searches drivers only", async () => {
     const api = server();
     renderPage();
-    await screen.findByText(/So‘nggi e’lonlar \(2\)/);
+    await screen.findByRole("heading", { name: "So‘nggi e’lonlar 2 ta e’lon" });
 
     fireEvent.click(screen.getByRole("button", { name: "Filtrlash" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Yo'lovchilar" }));
     fireEvent.click(screen.getByRole("button", { name: "Filtrni qo'llash" }));
 
-    expect(await screen.findByText(/So‘nggi e’lonlar \(1\)/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "So‘nggi e’lonlar 1 ta e’lon" })).toBeTruthy();
     expect(results().map((r) => r.textContent)).toEqual([expect.stringContaining("Ali")]);
 
     fireEvent.click(screen.getByRole("button", { name: "Qidirish" }));
@@ -150,7 +150,7 @@ describe("Search page", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Qidirish" }));
     fireEvent.click(await screen.findByRole("button", { name: "Qayta urinish" }));
-    expect(await screen.findByText(/Qidiruv natijalari \(1\)/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Qidiruv natijalari 1 ta e’lon" })).toBeTruthy();
   });
 });
 
@@ -231,5 +231,25 @@ describe("Search page: date and time", () => {
     await pick(timeTile, "18:00");
     await pick(dateTile, /Bugun/);
     expect(timeTile().textContent).toContain("18:00 dan");
+  });
+});
+
+describe("Search page: the count badge", () => {
+  const badge = () => screen.getByRole("heading", { name: /^So‘nggi e’lonlar/ }).querySelector('[aria-hidden="true"]');
+
+  it("shows the number of ads in a badge, not in brackets", async () => {
+    server();
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "So‘nggi e’lonlar 2 ta e’lon" })).toBeTruthy();
+    expect(badge().textContent).toBe("2");
+    expect(screen.queryByText(/\(2\)/)).toBeNull();
+  });
+
+  it("shows 10+ while more ads are still to load", async () => {
+    const ten = Array.from({ length: 10 }, (_, i) => ({ ...driverAd, id: String(i + 1) }));
+    fakeServer(() => [200, { success: true, data: ten, nextCursor: "10" }]);
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "So‘nggi e’lonlar 10 tadan ko‘p e’lon" })).toBeTruthy();
+    expect(badge().textContent).toBe("10+");
   });
 });
