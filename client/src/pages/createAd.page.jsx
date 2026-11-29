@@ -13,7 +13,6 @@ import {
   Minus,
   Plus,
   Send,
-  UserCheck,
   UserRound,
   Users,
   Luggage,
@@ -96,7 +95,6 @@ function CreateAdPage({ onNavigate }) {
   // How long the trip takes; the app works out the arrival from it
   const [tripMinutes, setTripMinutes] = useState(120);
 
-  const [allowGroupJoin, setAllowGroupJoin] = useState(true);
   const [allowLuggage, setAllowLuggage] = useState(true);
   const [result, setResult] = useState(null); // one of RESULTS while its popup is open
 
@@ -153,12 +151,12 @@ function CreateAdPage({ onNavigate }) {
     setOpenPicker(null);
   };
 
-  // A driver without a saved car can't post (vehicleId would be 0)
   const chosenVehicle = vehicles?.find((v) => String(vehicleId(v)) === String(selectedVehicleId));
 
   // Nothing goes from a city to itself (the server refuses it too: SAME_CITY)
   const sameCity = samePlace(from, to);
 
+  // A driver without a saved car can't post (vehicleId would be 0)
   const driverHasNoVehicle =
     role === "driver" && !isVehiclesLoading && !(vehicles?.length > 0);
 
@@ -176,18 +174,15 @@ function CreateAdPage({ onNavigate }) {
       price: Number(price),
       seats,
       note,
-      ...(role === "driver"
-        ? {
-            vehicleId: Number(selectedVehicleId),
-            carModel: selectedVehicle
-              ? `${selectedVehicle.model} (${selectedVehicle.color})`
-              : "",
-            allowLuggage,
-            estimatedDurationHours: Math.floor(tripMinutes / 60),
-            estimatedDurationMinutes: tripMinutes % 60,
-            calculatedArrivalTime: arrival,
-          }
-        : { allowGroupJoin }),
+      // drivers only: passengers send nothing more
+      ...(role === "driver" && {
+        vehicleId: Number(selectedVehicleId),
+        carModel: selectedVehicle ? `${selectedVehicle.model} (${selectedVehicle.color})` : "",
+        allowLuggage,
+        estimatedDurationHours: Math.floor(tripMinutes / 60),
+        estimatedDurationMinutes: tripMinutes % 60,
+        calculatedArrivalTime: arrival,
+      }),
     };
 
     createAdMutation(adData, {
@@ -443,44 +438,6 @@ function CreateAdPage({ onNavigate }) {
 
                 <p className="mt-2 text-[11px] leading-4 text-slate-500">
                   {allowLuggage ? t("luggage.yes") : t("luggage.no")}
-                </p>
-              </div>
-            )}
-
-            {/* Passenger: group join */}
-            {role === "passenger" && (
-              <div className="rounded-2xl bg-sky-50/60 p-3.5 ring-1 ring-sky-100">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-500 text-white">
-                      <UserCheck className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-bold text-slate-900">{t("group.title")}</p>
-                      <p className="text-[10px] text-slate-500">{t("group.subtitle")}</p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={allowGroupJoin}
-                    aria-label={t("group.title")}
-                    onClick={() => setAllowGroupJoin(!allowGroupJoin)}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                      allowGroupJoin ? "bg-sky-500" : "bg-slate-300"
-                    }`}
-                  >
-                    <span
-                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                        allowGroupJoin ? "translate-x-5" : "translate-x-0"
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                <p className="mt-2 text-[11px] leading-4 text-slate-500">
-                  {allowGroupJoin ? t("group.yes") : t("group.no")}
                 </p>
               </div>
             )}
