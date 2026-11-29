@@ -74,3 +74,7 @@ export function startOfDayInTashkent(now: Date): Date {
     .startOfDay();
   return new Date(zdt.epochMilliseconds);
 }
+
+export function samePlace(fromLocation: string, toLocation: string): boolean {
+    return fromLocation.toLowerCase().trim() === toLocation.toLowerCase().trim();
+}

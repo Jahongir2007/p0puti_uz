@@ -5,7 +5,7 @@ import { MetricsService } from '../infrastructure/metrics/metrics.service.js';
 import { db } from '../prisma/db.js';
 // import { Temporal } from '@js-temporal/polyfill';
 import { Temporal } from 'temporal-polyfill';
-import { encodeCursor, decodeCursor, serialize } from '../utils/helpers.js';
+import { encodeCursor, decodeCursor, serialize, samePlace } from '../utils/helpers.js';
 import { not } from '@prisma/orm-postgres/orm-client';
 import { Varchar } from '@prisma/orm-postgres/target/codec-types';
 import { UpdateAdInterface } from './interface/updateAd.interface.js';
@@ -196,6 +196,14 @@ export class AdService {
             }
             if (cursor && !/^\d+$/.test(cursor)) {
                 return { success: false as const, error: 'Invalid cursor' };
+            }
+
+            if(!fromLocation || !toLocation){
+                return { success: false as const, error: 'from and to are required' };
+            }
+
+            if(samePlace(fromLocation, toLocation)){
+                return { success: false as const, error: "Same city search is not allowed" }
             }
 
             const take = Math.min(Math.max(limit, 1), 50);

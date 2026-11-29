@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Temporal } from 'temporal-polyfill';
 import { Varchar } from '@prisma/orm-postgres/target/codec-types';
 import { db } from '../prisma/db.js';
-import { tashkentToInstant } from '../utils/helpers.js';
+import { samePlace, tashkentToInstant } from '../utils/helpers.js';
 import { PostAdInterface } from './interface/postAd.interface.js';
 
 // ---------- AD_WRITE_MODE ----------
@@ -29,7 +29,8 @@ export type AdErrorCode =
     | 'AD_DUPLICATE'
     | 'AD_TOO_CLOSE'
     | 'AD_NOT_FOUND'
-    | 'AD_DEPARTED';
+    | 'AD_DEPARTED'
+    | 'SAME_CITY';
 
 export type AdError = { success: false; code: AdErrorCode; message: string };
 
@@ -45,6 +46,9 @@ type Queryable = Pick<typeof db, 'orm'>;
 export class AdWriteService {
     // All the rules for a new ad. Read-only, so the API can run it before queueing.
     async check(ad: NewAd, q: Queryable = db): Promise<AdError | null> {
+        if(samePlace(ad.from, ad.to)){
+            return { success: false as const, code: "SAME_CITY", message: "The same city post is not allowed" }
+        }
         const isDriver = ad.role === 'driver';
 
         if (isDriver && (ad.vehicleId == null || ad.allowLuggage == null || ad.calculatedArrivalTime == null)) {
@@ -91,6 +95,9 @@ export class AdWriteService {
     }
 
     async create(ad: NewAd): Promise<{ success: true; adId: bigint } | AdError> {
+        if(samePlace(ad.from, ad.to)){
+            return { success: false as const, code: "SAME_CITY", message: "The same city post is not allowed" }
+        }
         return db.transaction(async (tx) => {
             // Lock the user's row. If the same user posts twice at once (a double tap),
             // the second request waits here until the first has saved, then sees it as a duplicate.
