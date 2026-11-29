@@ -49,7 +49,10 @@
   "vehicle": {
     "label": "Avtomobilingiz",
     "loading": "Yuklanmoqda...",
-    "none": "Sizda saqlangan avtomobil topilmadi"
+    "none": "Sizda saqlangan avtomobil topilmadi",
+    "pick": "Avtomobilni tanlang",
+    "addNew": "Yangi avtomobil qo‘shish",
+    "addInProfile": "Profilda avtomobil qo‘shing"
   },
   "luggage": {
     "title": "Yo‘lovchilarning yuklari?",
