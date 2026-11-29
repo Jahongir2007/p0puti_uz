@@ -19,7 +19,6 @@
     "cancel": "Bekor qilish",
     "selectBrand": "Markani tanlang",
     "selectModel": "Modelni tanlang",
-    "modelPlaceholder": "Model (Oldin markani tanlang)",
     "modelInput": "Model",
     "colorPlaceholder": "Rang (Masalan: Oq, Qora)",
     "platePlaceholder": "Davlat raqami (01 A 777 AA)",
@@ -49,7 +48,17 @@
         "title": "Bu raqam band",
         "message": "Bu davlat raqami boshqa avtomobilga biriktirilgan. Raqamni tekshirib, qayta kiriting."
       }
-    }
+    },
+    "carLabel": "Marka va model",
+    "pickCar": "Marka va modelni tanlang",
+    "otherBrand": "Boshqa marka",
+    "notInList": "Ro‘yxatda yo‘q",
+    "otherTitle": "Marka va modelni yozing",
+    "brandInput": "Marka",
+    "allBrands": "Barcha markalar",
+    "done": "Tayyor",
+    "modelsCount_one": "{{count}} ta model",
+    "modelsCount_other": "{{count}} ta model"
   },
   "settings": {
     "notifications": "Bildirishnomalar",

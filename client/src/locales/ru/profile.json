@@ -19,7 +19,6 @@
     "cancel": "Отмена",
     "selectBrand": "Выберите марку",
     "selectModel": "Выберите модель",
-    "modelPlaceholder": "Модель (сначала выберите марку)",
     "modelInput": "Модель",
     "colorPlaceholder": "Цвет (например: белый, чёрный)",
     "platePlaceholder": "Госномер (01 A 777 AA)",
@@ -49,7 +48,19 @@
         "title": "Этот номер уже занят",
         "message": "Этот госномер уже привязан к другому автомобилю. Проверьте номер и введите его снова."
       }
-    }
+    },
+    "carLabel": "Марка и модель",
+    "pickCar": "Выберите марку и модель",
+    "otherBrand": "Другая марка",
+    "notInList": "Нет в списке",
+    "otherTitle": "Введите марку и модель",
+    "brandInput": "Марка",
+    "allBrands": "Все марки",
+    "done": "Готово",
+    "modelsCount_one": "{{count}} модель",
+    "modelsCount_few": "{{count}} модели",
+    "modelsCount_many": "{{count}} моделей",
+    "modelsCount_other": "{{count}} модели"
   },
   "settings": {
     "notifications": "Уведомления",
