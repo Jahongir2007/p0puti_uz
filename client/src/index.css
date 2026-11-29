@@ -81,6 +81,7 @@ body {
 .dark .bg-emerald-50\/70 { background-color: color-mix(in oklab, color-mix(in oklab, var(--color-emerald-500) 16%, #151e2e) 70%, transparent); }
 .dark .bg-rose-100 { background-color: color-mix(in oklab, var(--color-rose-500) 26%, #151e2e); }
 .dark .bg-rose-50 { background-color: color-mix(in oklab, var(--color-rose-500) 16%, #151e2e); }
+.dark .bg-sky-100 { background-color: color-mix(in oklab, var(--color-sky-500) 26%, #151e2e); }
 .dark .bg-sky-50 { background-color: color-mix(in oklab, var(--color-sky-500) 16%, #151e2e); }
 .dark .bg-sky-50\/60 { background-color: color-mix(in oklab, color-mix(in oklab, var(--color-sky-500) 16%, #151e2e) 60%, transparent); }
 .dark .bg-violet-50 { background-color: color-mix(in oklab, var(--color-violet-500) 16%, #151e2e); }
