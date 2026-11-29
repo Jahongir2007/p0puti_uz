@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import SearchPage from "./search.page";
 import { useAuthStore } from "../stores/auth.store";
 import { fakeServer } from "../test/http";
@@ -154,6 +154,43 @@ describe("Search page", () => {
   });
 });
 
+describe("Search page: quick filter pills", () => {
+  const pill = (name) => screen.getByRole("button", { name });
+
+  it("the type pills and the filter sheet are the same setting", async () => {
+    server();
+    renderPage();
+    await screen.findByText(/So‘nggi e’lonlar/);
+
+    fireEvent.click(pill("Faqat haydovchilar"));
+    expect(results().map((r) => r.textContent)).toEqual([expect.stringContaining("Ali")]);
+    fireEvent.click(screen.getByRole("button", { name: "Filtrlash" }));
+    expect(screen.getByRole("checkbox", { name: "Yo'lovchilar" }).checked).toBe(false);
+    expect(screen.getByRole("checkbox", { name: "Haydovchilar" }).checked).toBe(true);
+
+    // and the other way round: only passengers in the sheet → that pill is on
+    fireEvent.click(screen.getByRole("checkbox", { name: "Yo'lovchilar" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Haydovchilar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Filtrni qo'llash" }));
+    expect(pill("Faqat yo‘lovchilar").getAttribute("aria-pressed")).toBe("true");
+    expect(pill("Faqat haydovchilar").getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("after a search the day pills hide (the results are on the chosen day); the type pill asks the server", async () => {
+    const api = server();
+    renderPage();
+    expect(await screen.findByRole("button", { name: "Ertaga" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Qidirish" }));
+    await screen.findByText(/Qidiruv natijalari/);
+    expect(screen.queryByRole("button", { name: "Ertaga" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Hafta oxirida" })).toBeNull();
+
+    fireEvent.click(pill("Faqat haydovchilar"));
+    await waitFor(() => expect(api.searches()).toHaveLength(2));
+    expect(api.searches()[1].type).toBe("DRIVER");
+  });
+});
+
 describe("Search page: date and time", () => {
   // Saturday 28 November 2026, 10:00 in Tashkent
   beforeEach(() => {
@@ -168,7 +205,7 @@ describe("Search page: date and time", () => {
 
   async function pick(tile, option) {
     fireEvent.click(tile());
-    fireEvent.click(await screen.findByRole("button", { name: option }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: option }));
     finishAnimation();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   }

@@ -81,5 +81,15 @@
       "hourLabel": "{{hour}} ч",
       "minuteLabel": "{{minute}} мин"
     }
+  },
+  "quickFilters": {
+    "label": "Быстрые фильтры",
+    "tomorrow": "Завтра",
+    "weekend": "На выходных",
+    "drivers": "Только водители",
+    "passengers": "Только пассажиры",
+    "empty": "По этому фильтру объявлений нет",
+    "searching": "Ищем подходящие объявления...",
+    "loadMore": "Загрузить ещё"
   }
 }

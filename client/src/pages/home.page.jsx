@@ -7,12 +7,16 @@ import {
   Search,
   Users,
 } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMe } from "../queries/me.query";
 import { useLatestAds } from "../queries/latestAds.query";
 import { useInfiniteScroll } from "../hooks/useInfiniteScroll.hook";
 import { formatDeparture } from "../utils/helpers";
 import { localizedName } from "../utils/locations";
+import { QuickFilters } from "../components/quickFilters.component";
+import { useAutoLoadMore } from "../hooks/useAutoLoadMore.hook";
+import { NO_QUICK_FILTERS, hasQuickFilter, quickFilterMatcher } from "../utils/quickFilters";
 
 function RoutePoint({ label, value, last = false }) {
   return (
@@ -76,8 +80,9 @@ function AdCardSkeleton() {
   );
 }
 
-function LatestAdsList({ onNavigate }) {
+function LatestAdsList({ onNavigate, quick }) {
   const { t } = useTranslation("home");
+  const { t: tc } = useTranslation();
   const { data: user } = useMe();
 
   const {
@@ -91,6 +96,19 @@ function LatestAdsList({ onNavigate }) {
   } = useLatestAds(user.id);
 
   const sentinelRef = useInfiniteScroll({ hasNextPage, isFetchingNextPage, fetchNextPage });
+
+  // The pills filter the ads loaded so far; if none fit, more pages are loaded by themselves
+  const filtering = hasQuickFilter(quick);
+  const matches = useMemo(() => quickFilterMatcher(quick), [quick]);
+  const visible = filtering ? ads.filter(matches) : ads;
+  const { searching, gaveUp } = useAutoLoadMore({
+    active: filtering,
+    empty: visible.length === 0,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    filterKey: `${quick.day}|${quick.type}`,
+  });
 
   if (isLoading) {
     return (
@@ -125,9 +143,29 @@ function LatestAdsList({ onNavigate }) {
     );
   }
 
+  if (visible.length === 0) {
+    return (
+      <div className="rounded-2xl bg-white p-4 text-center shadow-sm ring-1 ring-slate-100">
+        <p className="text-sm text-slate-400" aria-live="polite">
+          {searching ? tc("quickFilters.searching") : tc("quickFilters.empty")}
+        </p>
+        {gaveUp && (
+          <button
+            type="button"
+            onClick={() => fetchNextPage()}
+            disabled={isFetchingNextPage}
+            className="mt-3 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+          >
+            {tc("quickFilters.loadMore")}
+          </button>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3">
-      {ads.map((ad) => (
+      {visible.map((ad) => (
         <AdCard key={ad.id} ad={ad} onClick={() => onNavigate("ad", ad.id)} />
       ))}
 
@@ -145,6 +183,7 @@ function LatestAdsList({ onNavigate }) {
 
 function HomePage({ onNavigate }) {
   const { t } = useTranslation("home");
+  const [quick, setQuick] = useState(NO_QUICK_FILTERS);
 
   return (
     <main className="min-h-screen bg-slate-50 pb-24 text-slate-900">
@@ -237,7 +276,10 @@ function HomePage({ onNavigate }) {
             </button>
           </div>
 
-          <LatestAdsList onNavigate={onNavigate} />
+          <div className="mb-3">
+            <QuickFilters value={quick} onChange={setQuick} />
+          </div>
+          <LatestAdsList onNavigate={onNavigate} quick={quick} />
         </section>
 
         {/* Community banner */}

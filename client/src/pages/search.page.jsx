@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpDown,
@@ -28,11 +28,17 @@ import {
   DEFAULT_FILTER,
   filterToAdType,
 } from "../components/filterModal.component";
+import { QuickFilters } from "../components/quickFilters.component";
+import { useAutoLoadMore } from "../hooks/useAutoLoadMore.hook";
+import { quickFilterMatcher } from "../utils/quickFilters";
 
-// Only used for the latest-ads list, which is still filtered in the browser.
-// Prefer the ad's own `type`; fall back to "has a car = driver" if it's missing.
-const isDriverAd = (ad) =>
-  ad.type ? ad.type === "DRIVER" : Boolean(ad.vehicle);
+// The type pills and the filter sheet are two views of the same setting
+const typeToFilter = (type) =>
+  type === "DRIVER"
+    ? { drivers: true, passengers: false }
+    : type === "PASSENGER"
+      ? { drivers: false, passengers: true }
+      : DEFAULT_FILTER;
 
 function RideCard({ ad, onClick }) {
   const { t, i18n } = useTranslation("search");
@@ -181,6 +187,7 @@ function SearchPage({ onNavigate }) {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const isFilterActive = !filter.drivers || !filter.passengers;
   const adType = filterToAdType(filter); // "DRIVER" | "PASSENGER" | undefined
+  const [day, setDay] = useState(null); // "tomorrow" | "weekend" pill, for the latest ads
 
   const { data: user } = useMe();
   const latest = useLatestAds(user.id);
@@ -205,11 +212,26 @@ function SearchPage({ onNavigate }) {
 
   const sentinelRef = useInfiniteScroll({ hasNextPage, isFetchingNextPage, fetchNextPage });
 
-  // Search results are already filtered by the server.
-  // Latest ads are filtered here until that endpoint gets a `type` param too.
-  const visibleAds = isSearching
-    ? (ads ?? [])
-    : (ads ?? []).filter((ad) => (isDriverAd(ad) ? filter.drivers : filter.passengers));
+  // Search results are already filtered by the server (type) and are all on the chosen day.
+  // Latest ads are filtered here: by the pills, and the filter sheet's type.
+  const matches = useMemo(() => quickFilterMatcher({ day, type: adType ?? null }), [day, adType]);
+  const visibleAds = isSearching ? (ads ?? []) : (ads ?? []).filter(matches);
+
+  // Nothing fits in the latest ads loaded so far: load more pages by themselves
+  const filteringLatest = !isSearching && Boolean(day || adType);
+  const { searching, gaveUp } = useAutoLoadMore({
+    active: filteringLatest,
+    empty: !isLoading && visibleAds.length === 0,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    filterKey: `${day}|${adType}`,
+  });
+
+  const handleQuickFilters = (next) => {
+    if (!isSearching) setDay(next.day); // day pills are hidden after a search: keep the choice for later
+    setFilter(typeToFilter(next.type));
+  };
 
   const handleApplyFilter = (next) => {
     setFilter(next);
@@ -404,6 +426,15 @@ function SearchPage({ onNavigate }) {
             )}
           </div>
 
+          {/* After a search the results are all on its day: only the type pills apply */}
+          <div className="mt-3">
+            <QuickFilters
+              value={{ day: isSearching ? null : day, type: adType ?? null }}
+              onChange={handleQuickFilters}
+              days={!isSearching}
+            />
+          </div>
+
           <div className={`mt-3 space-y-3 transition-opacity ${isPlaceholderData ? "opacity-50" : ""}`}>
             {isLoading && (
               <>
@@ -432,9 +463,25 @@ function SearchPage({ onNavigate }) {
                 ))}
 
                 {visibleAds.length === 0 && (
-                  <p className="rounded-2xl bg-white p-4 text-center text-sm text-slate-400 shadow-sm ring-1 ring-slate-100">
-                    {isSearching ? t("results.emptySearch") : t("results.empty")}
-                  </p>
+                  <div className="rounded-2xl bg-white p-4 text-center shadow-sm ring-1 ring-slate-100">
+                    <p className="text-sm text-slate-400" aria-live="polite">
+                      {isSearching
+                        ? t("results.emptySearch")
+                        : filteringLatest
+                          ? t(searching ? "common:quickFilters.searching" : "common:quickFilters.empty")
+                          : t("results.empty")}
+                    </p>
+                    {gaveUp && (
+                      <button
+                        type="button"
+                        onClick={() => fetchNextPage()}
+                        disabled={isFetchingNextPage}
+                        className="mt-3 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                      >
+                        {t("common:quickFilters.loadMore")}
+                      </button>
+                    )}
+                  </div>
                 )}
 
                 <div ref={sentinelRef} className="h-1" />

@@ -81,5 +81,15 @@
       "hourLabel": "Soat {{hour}}",
       "minuteLabel": "{{minute}} daqiqa"
     }
+  },
+  "quickFilters": {
+    "label": "Tezkor filtrlar",
+    "tomorrow": "Ertaga",
+    "weekend": "Hafta oxirida",
+    "drivers": "Faqat haydovchilar",
+    "passengers": "Faqat yo‘lovchilar",
+    "empty": "Bu filtr bo‘yicha e’lon topilmadi",
+    "searching": "Mos e’lonlar qidirilmoqda...",
+    "loadMore": "Ko‘proq e’lon yuklash"
   }
 }
