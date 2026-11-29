@@ -41,7 +41,7 @@ describe('readAdWriteMode', () => {
 describe('AdWriteService.check', () => {
     it('It does not accepts the same place search', async () => {
         const { q } = fakeDb();
-        await expect(service.check({...driverAd, from: "Toshkent", to: "Toshkent"}, q))
+        await expect(service.check({...driverAd, from: "Toshkent", to: " toshkent "}, q))
             .resolves.toMatchObject({success: false as const, code: "SAME_CITY", message: "The same city post is not allowed"})
     });
 

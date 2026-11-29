@@ -57,7 +57,7 @@ const passengerAd = (date = futureDay(), extra = {}) => ({
 });
 
 const samePlaceAd = (vehicleId: string, date = futureDay(), extra = {}) => ({
-    ...driverAd(vehicleId, date, extra), from: "Toshkent", to: "Toshkent"
+    ...driverAd(vehicleId, date, extra), from: "Toshkent", to: " toshkent "
 });
 
 // ---------- app ----------
@@ -202,8 +202,8 @@ describe('posting ads (sync mode)', () => {
         const { auth } = await login();
         const car = await addCar(auth);
         const day = futureDay();
-        const d = await http().post('/api/ad').set(auth).send(samePlaceAd(car, day)).expect(400);
-        expect(d.body).toMatchObject({ success: false as const, error: "Same city search is not allowed" });
+        const d = await http().post('/api/ad').set(auth).send(samePlaceAd(car, day)).expect(201);
+        expect(d.body).toEqual({ success: false, code: 'SAME_CITY', message: 'The same city post is not allowed' });
     });
 
     it('posts driver and passenger ads and returns their ids', async () => {

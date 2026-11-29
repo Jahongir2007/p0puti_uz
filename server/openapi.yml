@@ -300,7 +300,7 @@ paths:
                 sameCity:
                   value:
                     success: false
-                    code: SAME_CITY,
+                    code: SAME_CITY
                     message: Same city search is not allowed
         '400':
           $ref: '#/components/responses/ValidationFailed'
@@ -791,7 +791,7 @@ components:
               $ref: '#/components/schemas/Id'
         code:
           type: string
-          enum: [VEHICLE_NOT_FOUND, AD_DUPLICATE, AD_TOO_CLOSE, AD_IN_PAST, INVALID_INPUT]
+          enum: [VEHICLE_NOT_FOUND, AD_DUPLICATE, AD_TOO_CLOSE, AD_IN_PAST, SAME_CITY, INVALID_INPUT]
           description: When `success` is `false`, why. Missing for unexpected errors.
 
     WriteResult:

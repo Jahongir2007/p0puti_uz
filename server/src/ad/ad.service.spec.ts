@@ -107,7 +107,7 @@ describe('AdService in both modes', () => {
 
     it('refuses a search the same place', async () => {
         const { service } = setup('sync');
-        await expect(service.searchAds('Toshkent' as any, 'Toshkent' as any, '2026-12-25', 1, undefined, 10, undefined, '10:00'))
+        await expect(service.searchAds('Toshkent' as any, ' TOSHKENT ' as any, '2026-12-25', 1, undefined, 10, undefined, '10:00'))
             .resolves.toEqual({ success: false as const, error: "Same city search is not allowed" });
     });
 });
