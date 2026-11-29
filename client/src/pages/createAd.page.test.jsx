@@ -131,6 +131,51 @@ describe("Create ad page: driver", () => {
   });
 });
 
+describe("Create ad page: car", () => {
+  const gentra = { id: "8", brand: "Chevrolet", model: "Gentra", color: "qora", plateNumber: "01 b 456 cd" };
+  const carTile = () => screen.getByRole("button", { name: /^Avtomobilingiz/ });
+
+  it("shows the chosen car; another one is picked in a sheet and posted", async () => {
+    const api = server({ vehicles: [cobalt, gentra] });
+    renderWithApp(<CreateAdPage />);
+    await screen.findByRole("button", { name: /^Avtomobilingiz/ });
+    expect(carTile().textContent).toContain("Chevrolet Cobalt");
+    expect(carTile().textContent).toContain("oq · 01A123BC");
+
+    fireEvent.click(carTile());
+    const sheet = await screen.findByRole("dialog", { name: "Avtomobilni tanlang" });
+    expect(within(sheet).getByRole("button", { name: /Chevrolet Cobalt/ }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(sheet).getByRole("button", { name: /Chevrolet Gentra/ }));
+    fireEvent.animationEnd(sheet);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(carTile().textContent).toContain("Chevrolet Gentra");
+    expect(carTile().textContent).toContain("qora · 01 B 456 CD");
+
+    await fillAndSubmit();
+    await waitFor(() => expect(api.posted()).toHaveLength(1));
+    expect(api.posted()[0]).toMatchObject({ vehicleId: 8, carModel: "Gentra (qora)" });
+  });
+
+  it("goes to the profile to add a new car, from the sheet", async () => {
+    server({ vehicles: [cobalt] });
+    const onNavigate = vi.fn();
+    renderWithApp(<CreateAdPage onNavigate={onNavigate} />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Avtomobilingiz/ }));
+    const sheet = await screen.findByRole("dialog");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Yangi avtomobil qo‘shish" }));
+    fireEvent.animationEnd(sheet);
+    expect(onNavigate).toHaveBeenCalledWith("profile");
+  });
+
+  it("sends a driver without a car to the profile to add one", async () => {
+    server({ vehicles: [] });
+    const onNavigate = vi.fn();
+    renderWithApp(<CreateAdPage onNavigate={onNavigate} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Sizda saqlangan avtomobil topilmadi/ }));
+    expect(onNavigate).toHaveBeenCalledWith("profile");
+  });
+});
+
 describe("Create ad page: back button", () => {
   it("goes back home", async () => {
     server();

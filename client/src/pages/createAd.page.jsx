@@ -17,6 +17,7 @@ import {
   UserRound,
   Users,
   Luggage,
+  ChevronRight,
   MapPin,
   Timer,
 } from "lucide-react";
@@ -28,6 +29,8 @@ import { CityInput } from "../components/cityInput.component";
 import { samePlace } from "../utils/locations";
 import { BottomSheet } from "../components/bottomSheet.component";
 import { PriceInput } from "../components/priceInput.component";
+import { VehiclePickerSheet } from "../components/vehiclePicker.component";
+import { vehicleDetails, vehicleId, vehicleName } from "../utils/vehicles";
 import { DatePickerSheet } from "../components/datePicker.component";
 import { ExactTimePickerSheet } from "../components/exactTimePicker.component";
 import { DurationPickerSheet } from "../components/durationPicker.component";
@@ -84,7 +87,7 @@ function CreateAdPage({ onNavigate }) {
   const [initial] = useState(defaultDeparture);
   const [date, setDate] = useState(initial.date);
   const [time, setTime] = useState(initial.time);
-  const [openPicker, setOpenPicker] = useState(null); // "date" | "time" | "duration" while a sheet is open
+  const [openPicker, setOpenPicker] = useState(null); // "date" | "time" | "duration" | "vehicle" while a sheet is open
   const [price, setPrice] = useState("");
   const [seats, setSeats] = useState(3);
   const [selectedVehicleId, setSelectedVehicleId] = useState("");
@@ -151,6 +154,8 @@ function CreateAdPage({ onNavigate }) {
   };
 
   // A driver without a saved car can't post (vehicleId would be 0)
+  const chosenVehicle = vehicles?.find((v) => String(vehicleId(v)) === String(selectedVehicleId));
+
   // Nothing goes from a city to itself (the server refuses it too: SAME_CITY)
   const sameCity = samePlace(from, to);
 
@@ -160,7 +165,7 @@ function CreateAdPage({ onNavigate }) {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    const selectedVehicle = vehicles?.find((v) => (v.id || v._id) === selectedVehicleId);
+    const selectedVehicle = vehicles?.find((v) => String(vehicleId(v)) === String(selectedVehicleId));
 
     const adData = {
       role,
@@ -367,42 +372,45 @@ function CreateAdPage({ onNavigate }) {
               </div>
             </div>
 
-            {/* Driver: vehicle */}
-            {role === "driver" && (
-              <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-100">
-                <CarFront className="h-5 w-5 shrink-0 text-slate-500" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-medium text-slate-400">{t("vehicle.label")}</p>
-
-                  {isVehiclesLoading ? (
-                    <div className="flex items-center gap-2 text-xs font-medium text-slate-400 py-1">
-                      <Loader2 className="h-4 w-4 animate-spin text-sky-500" />
-                      <span>{t("vehicle.loading")}</span>
-                    </div>
-                  ) : vehicles && vehicles.length > 0 ? (
-                    <select
-                      required
-                      value={selectedVehicleId}
-                      onChange={(e) => setSelectedVehicleId(e.target.value)}
-                      className="w-full bg-transparent text-sm font-semibold text-slate-900 outline-none cursor-pointer"
-                    >
-                      {vehicles.map((vehicle) => {
-                        const id = vehicle.id || vehicle._id;
-                        return (
-                          <option key={id} value={id}>
-                            {vehicle.brand} {vehicle.model}{" "}
-                            {vehicle.color ? `(${vehicle.color})` : ""} -{" "}
-                            {vehicle.plateNumber?.toUpperCase() || vehicle.number || ""}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  ) : (
-                    <p className="text-xs font-medium text-rose-500 py-0.5">{t("vehicle.none")}</p>
-                  )}
+            {/* Driver: their car, chosen in a sheet */}
+            {role === "driver" &&
+              (isVehiclesLoading ? (
+                <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-100">
+                  <CarFront className="h-5 w-5 shrink-0 text-slate-500" />
+                  <div className="flex items-center gap-2 py-1 text-xs font-medium text-slate-400">
+                    <Loader2 className="h-4 w-4 animate-spin text-sky-500" />
+                    <span>{t("vehicle.loading")}</span>
+                  </div>
                 </div>
-              </div>
-            )}
+              ) : chosenVehicle ? (
+                <button
+                  type="button"
+                  onClick={() => setOpenPicker("vehicle")}
+                  aria-haspopup="dialog"
+                  className="flex w-full items-center gap-3 rounded-2xl bg-slate-50 p-3 text-left ring-1 ring-slate-100 transition active:scale-[0.99]"
+                >
+                  <CarFront className="h-5 w-5 shrink-0 text-slate-500" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[11px] font-medium text-slate-400">{t("vehicle.label")}</span>
+                    <span className="block truncate text-sm font-semibold text-slate-900">{vehicleName(chosenVehicle)}</span>
+                    <span className="block truncate text-[11px] font-medium text-slate-400">{vehicleDetails(chosenVehicle)}</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onNavigate?.("profile")}
+                  className="flex w-full items-center gap-3 rounded-2xl bg-rose-50/60 p-3 text-left ring-1 ring-rose-100 transition active:scale-[0.99]"
+                >
+                  <CarFront className="h-5 w-5 shrink-0 text-rose-500" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-semibold text-rose-500">{t("vehicle.none")}</span>
+                    <span className="block text-[11px] font-medium text-slate-500">{t("vehicle.addInProfile")}</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+                </button>
+              ))}
 
             {/* Driver: luggage */}
             {role === "driver" && (
@@ -502,6 +510,18 @@ function CreateAdPage({ onNavigate }) {
         </form>
       </div>
 
+      {openPicker === "vehicle" && (
+        <VehiclePickerSheet
+          vehicles={vehicles}
+          value={selectedVehicleId}
+          onSelect={(id) => {
+            setSelectedVehicleId(id);
+            setOpenPicker(null);
+          }}
+          onAddNew={() => onNavigate?.("profile")}
+          onClose={() => setOpenPicker(null)}
+        />
+      )}
       {openPicker === "date" && (
         <DatePickerSheet
           value={date}
