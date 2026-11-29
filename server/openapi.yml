@@ -301,7 +301,7 @@ paths:
                   value:
                     success: false
                     code: SAME_CITY
-                    message: Same city search is not allowed
+                    message: The same city post is not allowed
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '401':
