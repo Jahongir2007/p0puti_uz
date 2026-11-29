@@ -39,6 +39,12 @@ describe('readAdWriteMode', () => {
 });
 
 describe('AdWriteService.check', () => {
+    it('It does not accepts the same place search', async () => {
+        const { q } = fakeDb();
+        await expect(service.check({...driverAd, from: "Toshkent", to: "Toshkent"}, q))
+            .resolves.toMatchObject({success: false as const, code: "SAME_CITY", message: "The same city post is not allowed"})
+    });
+
     it('accepts a valid driver ad with the user\'s own car and no overlap', async () => {
         const { q, vehicles } = fakeDb();
         await expect(service.check(driverAd, q)).resolves.toBeNull();
@@ -91,5 +97,12 @@ describe('AdWriteService.check', () => {
         const { q, vehicles } = fakeDb();
         await expect(service.check(passengerAd, q)).resolves.toBeNull();
         expect(vehicles.first).not.toHaveBeenCalled();
+    });
+});
+
+describe('AdWriteService.create', () => {
+    it('Post ads for the same city is not allowed', async () => {
+        await expect(service.create({...driverAd, from: "Toshkent", to: "Toshkent"}))
+            .resolves.toMatchObject({success: false as const, code: "SAME_CITY", message: "The same city post is not allowed"});
     });
 });

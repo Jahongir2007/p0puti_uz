@@ -198,6 +198,10 @@ export class AdService {
                 return { success: false as const, error: 'Invalid cursor' };
             }
 
+            if(!fromLocation || !toLocation){
+                return { success: false as const, error: 'from and to are required' };
+            }
+
             if(samePlace(fromLocation, toLocation)){
                 return { success: false as const, error: "Same city search is not allowed" }
             }

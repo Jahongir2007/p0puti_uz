@@ -76,18 +76,5 @@ export function startOfDayInTashkent(now: Date): Date {
 }
 
 export function samePlace(fromLocation: string, toLocation: string): boolean {
-    if(
-        fromLocation === null || 
-        fromLocation === undefined ||
-        toLocation === null ||
-        toLocation === undefined
-    ){
-        return true
-    }
-
-    if(fromLocation.toLowerCase().trim() === toLocation.toLowerCase().trim()){
-        return true
-    }
-
-    return false
+    return fromLocation.toLowerCase().trim() === toLocation.toLowerCase().trim();
 }

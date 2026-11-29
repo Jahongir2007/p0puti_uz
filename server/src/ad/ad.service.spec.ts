@@ -98,4 +98,16 @@ describe('AdService in both modes', () => {
                 .resolves.toEqual({ success: false, error: 'Invalid time, expected HH:MM' });
         }
     });
+
+    it('refuses a search when the locations are undefined', async () => {
+        const { service } = setup('sync');
+        await expect(service.searchAds(undefined as any, undefined as any, '2026-12-25', 1, undefined, 10, undefined, '10:00'))
+            .resolves.toEqual({ success: false as const, error: 'from and to are required' });
+    });
+
+    it('refuses a search the same place', async () => {
+        const { service } = setup('sync');
+        await expect(service.searchAds('Toshkent' as any, 'Toshkent' as any, '2026-12-25', 1, undefined, 10, undefined, '10:00'))
+            .resolves.toEqual({ success: false as const, error: "Same city search is not allowed" });
+    });
 });
