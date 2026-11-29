@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exactLocation, localizedName, searchLocations } from "./locations";
+import { exactLocation, localizedName, samePlace, searchLocations } from "./locations";
 import { normalize } from "./normalize";
 
 describe("normalize", () => {
@@ -75,5 +75,24 @@ describe("cities before districts", () => {
   it("still finds districts", () => {
     expect(searchLocations("toshkent t").map((l) => l.name)).toContain("Toshkent tumani");
     expect(searchLocations("chilonzor")[0].name).toBe("Chilonzor tumani");
+  });
+});
+
+describe("samePlace", () => {
+  it("sees the same city however it was typed: case, spaces, Cyrillic or Russian", () => {
+    expect(samePlace("Toshkent", "Toshkent")).toBe(true);
+    expect(samePlace("Toshkent", " toshkent ")).toBe(true);
+    expect(samePlace("Toshkent", "Ташкент")).toBe(true);
+    expect(samePlace("Qo‘qon", "Qo'qon")).toBe(true);
+  });
+
+  it("tells different places apart, a city from its district too", () => {
+    expect(samePlace("Toshkent", "Samarqand")).toBe(false);
+    expect(samePlace("Toshkent", "Toshkent tumani")).toBe(false);
+  });
+
+  it("doesn't call two empty fields the same city", () => {
+    expect(samePlace("", "")).toBe(false);
+    expect(samePlace("  ", undefined)).toBe(false);
   });
 });

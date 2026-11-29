@@ -9,7 +9,8 @@
     "from": "Qayerdan",
     "to": "Qayerga",
     "fromPlaceholder": "Jo‘nash shahri",
-    "toPlaceholder": "Borish shahri"
+    "toPlaceholder": "Borish shahri",
+    "same": "Qayerdan va Qayerga bir xil bo‘lmasin"
   },
   "date": "Jo‘nash kuni",
   "time": "Jo‘nash vaqti",
@@ -99,6 +100,10 @@
       "INVALID_INPUT": {
         "title": "Ma’lumotlarni tekshiring",
         "message": "Barcha maydonlarni to‘g‘ri to‘ldiring va qayta urinib ko‘ring."
+      },
+      "SAME_CITY": {
+        "title": "Shaharlar bir xil",
+        "message": "Jo‘nash va borish shahri bir xil bo‘lishi mumkin emas. Boshqa shaharni tanlang."
       }
     },
     "posted": {

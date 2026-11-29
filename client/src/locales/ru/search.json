@@ -15,7 +15,8 @@
     "passengers": "Пассажиры",
     "decrease": "Уменьшить",
     "increase": "Увеличить",
-    "submit": "Найти"
+    "submit": "Найти",
+    "sameCity": "«Откуда» и «Куда» не могут совпадать"
   },
   "peopleCount_one": "{{count}} человек",
   "peopleCount_few": "{{count}} человека",

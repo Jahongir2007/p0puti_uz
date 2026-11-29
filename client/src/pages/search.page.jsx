@@ -18,7 +18,7 @@ import { useInfiniteScroll } from "../hooks/useInfiniteScroll.hook";
 import { formatDeparture, groupDigits } from "../utils/helpers";
 import { useSearchAds } from "../queries/searchAds.query";
 import { CityInput } from "../components/cityInput.component";
-import { localizedName } from "../utils/locations";
+import { localizedName, samePlace } from "../utils/locations";
 import { tashkentHour, tashkentToday } from "../utils/calendar";
 import { useShortDate } from "../hooks/useShortDate.hook";
 import { DatePickerSheet } from "../components/datePicker.component";
@@ -216,11 +216,14 @@ function SearchPage({ onNavigate }) {
     setIsFilterOpen(false);
   };
 
+  // Nothing goes from a city to itself: don't even ask the server
+  const sameCity = samePlace(from, to);
+
   const handleSearch = () => {
     // not named `t`: that would shadow the translation function
     const fromCity = from.trim();
     const toCity = to.trim();
-    if (!fromCity || !toCity) return;
+    if (!fromCity || !toCity || sameCity) return;
     setSearchParams({ from: fromCity, to: toCity, date: selectedDate, time: selectedTime ?? undefined, passengers });
   };
 
@@ -295,6 +298,11 @@ function SearchPage({ onNavigate }) {
                 required
               />
             </div>
+            {sameCity && (
+              <p role="alert" className="mt-2 px-1 text-xs font-medium text-rose-500">
+                {t("form.sameCity")}
+              </p>
+            )}
 
             {/* Date and time: each opens its own sheet */}
             <div className="mt-3 grid grid-cols-2 gap-2">
@@ -369,7 +377,8 @@ function SearchPage({ onNavigate }) {
             <button
               type="button"
               onClick={handleSearch}
-              className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-sky-500 text-sm font-semibold text-white shadow-sm transition active:scale-[0.98]"
+              disabled={sameCity}
+              className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-sky-500 text-sm font-semibold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
             >
               <Search className="h-4 w-4" />
               {t("form.submit")}

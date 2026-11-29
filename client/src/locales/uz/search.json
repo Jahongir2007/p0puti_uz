@@ -15,7 +15,8 @@
     "passengers": "Yo‘lovchi",
     "decrease": "Kamaytirish",
     "increase": "Oshirish",
-    "submit": "Qidirish"
+    "submit": "Qidirish",
+    "sameCity": "Qayerdan va Qayerga bir xil bo‘lmasin"
   },
   "peopleCount_one": "{{count}} kishi",
   "peopleCount_other": "{{count}} kishi",

@@ -85,6 +85,21 @@ describe("Search page", () => {
     expect(await screen.findByText(/So‘nggi e’lonlar \(2\)/)).toBeTruthy();
   });
 
+  it("won't search from a city to itself, and says why", async () => {
+    const api = server();
+    renderPage();
+    fireEvent.change(await screen.findByPlaceholderText("Borish shahri"), { target: { value: "Зарафшан" } }); // "Qayerdan" is Zarafshon
+    expect(screen.getByRole("alert").textContent).toBe("Qayerdan va Qayerga bir xil bo‘lmasin");
+    const search = screen.getByRole("button", { name: "Qidirish" });
+    expect(search.disabled).toBe(true);
+    fireEvent.click(search);
+    expect(api.searches()).toHaveLength(0);
+
+    fireEvent.change(screen.getByPlaceholderText("Borish shahri"), { target: { value: "Toshkent" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(search.disabled).toBe(false);
+  });
+
   it("swaps the cities", async () => {
     const api = server();
     renderPage();

@@ -63,6 +63,7 @@ describe("Create ad page: driver", () => {
     ["AD_DUPLICATE", "Bu vaqtda e’loningiz bor"],
     ["AD_TOO_CLOSE", "Vaqt juda yaqin"],
     ["AD_IN_PAST", "Bu vaqt o‘tib ketgan"],
+    ["SAME_CITY", "Shaharlar bir xil"],
   ])("shows its own popup when the server refuses with %s, never a success", async (code, title) => {
     server({ postAnswer: [201, { success: false, code, message: code }] });
     renderWithApp(<CreateAdPage />);
@@ -94,6 +95,18 @@ describe("Create ad page: driver", () => {
     await fillAndSubmit();
     await waitFor(() => expect(useSessionStore.getState().expired).toBe(true));
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("can't post a trip from a city to itself, and says why", async () => {
+    const api = server();
+    renderWithApp(<CreateAdPage />);
+    fireEvent.change(await screen.findByPlaceholderText("Jo‘nash shahri"), { target: { value: "Toshkent" } });
+    fireEvent.change(screen.getByPlaceholderText("Borish shahri"), { target: { value: "Ташкент" } });
+    expect(screen.getByRole("alert").textContent).toBe("Qayerdan va Qayerga bir xil bo‘lmasin");
+    const submit = screen.getByRole("button", { name: "E’lon joylashtirish" });
+    await waitFor(() => expect(screen.queryByText("Yuklanmoqda...")).toBeNull()); // the cars have loaded
+    expect(submit.disabled).toBe(true);
+    expect(api.posted()).toHaveLength(0);
   });
 
   it("can't post without a saved car, and says why", async () => {
