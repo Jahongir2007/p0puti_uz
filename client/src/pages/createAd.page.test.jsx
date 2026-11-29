@@ -187,18 +187,26 @@ describe("Create ad page: back button", () => {
 });
 
 describe("Create ad page: passenger", () => {
-  it("posts without a car and sends whether others may join", async () => {
+  it("posts without a car, and with no driver-only fields", async () => {
     const api = server({ vehicles: [] });
     renderWithApp(<CreateAdPage />);
     fireEvent.click(await screen.findByRole("button", { name: "Yo‘lovchiman" }));
-    fireEvent.click(screen.getByRole("switch", { name: "Boshqa yo‘lovchilar qo‘shilishi" })); // turn group joining off
     await fillAndSubmit();
 
     expect(await screen.findByRole("alertdialog", { name: "E’loningiz joylashtirildi" })).toBeTruthy();
     const [ad] = api.posted();
-    expect(ad).toMatchObject({ role: "passenger", allowGroupJoin: false, price: 150000 });
-    expect(ad).not.toHaveProperty("vehicleId");
-    expect(ad).not.toHaveProperty("allowLuggage");
+    expect(ad).toMatchObject({ role: "passenger", price: 150000 });
+    for (const field of ["vehicleId", "allowLuggage", "calculatedArrivalTime", "allowGroupJoin"]) {
+      expect(ad).not.toHaveProperty(field);
+    }
+  });
+
+  it("has no 'other passengers may join' switch (the server never saved it)", async () => {
+    server({ vehicles: [] });
+    renderWithApp(<CreateAdPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Yo‘lovchiman" }));
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByText(/Boshqa yo‘lovchilar/)).toBeNull();
   });
 });
 

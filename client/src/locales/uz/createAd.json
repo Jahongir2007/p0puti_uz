@@ -59,12 +59,6 @@
     "yes": "✓ Yo‘lovchilarning yukini mashinangiz bagajida olib keta olasiz",
     "no": "✕ Yo‘lovchilarning yukini mashinangiz bagajida olib keta olmaysiz"
   },
-  "group": {
-    "title": "Boshqa yo‘lovchilar qo‘shilishi",
-    "subtitle": "Yo‘l kirani bo‘lishish uchun guruh tuzish",
-    "yes": "✓ E’loningizga boshqa yo‘lovchilar ham qo‘shila oladi. Birga taksi tutib yo‘l haqini bo‘lishishingiz mumkin.",
-    "no": "✕ Guruhlash o‘chirilgan. Faqat siz uchun alohida e’lon bo‘ladi."
-  },
   "note": {
     "label": "Qo‘shimcha izoh",
     "placeholder": "Bagaj borligi, konditsioner yoki boshqa istaklaringiz..."
