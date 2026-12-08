@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import api from "./axios.api";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import api, { alreadyShown } from "./axios.api";
 import { useAuthStore } from "../stores/auth.store";
 import { useSessionStore } from "../stores/session.store";
+import { useRateLimitStore } from "../stores/rateLimit.store";
 import { authHeader, fakeServer } from "../test/http";
 import { fakeTelegram } from "../test/telegram";
 
@@ -11,6 +12,7 @@ beforeEach(() => {
   fakeTelegram();
   useAuthStore.setState({ user: null, accessToken: "old-token" });
   useSessionStore.setState({ expired: false });
+  useRateLimitStore.setState({ open: false, until: null });
 });
 
 // A protected endpoint that only accepts the new token
@@ -61,5 +63,56 @@ describe("expired login token", () => {
     const requests = fakeServer(() => [500, {}]);
     await expect(api.get("/ad/latest")).rejects.toMatchObject({ response: { status: 500 } });
     expect(requests).toHaveLength(1);
+  });
+});
+
+describe("too many requests (429)", () => {
+  const NOW = new Date("2026-12-08T09:00:00Z").getTime();
+  const tooMany = (seconds) => [429, { message: "ThrottlerException: Too Many Requests" }, seconds ? { "Retry-After": String(seconds) } : {}];
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("marks the error, opens the sheet with the server's wait, and never retries", async () => {
+    const requests = fakeServer(() => tooMany(120));
+    const error = await api.post("/ad", {}).catch((e) => e);
+
+    expect(error.rateLimited).toBe(true);
+    expect(alreadyShown(error)).toBe(true); // pages skip their own error popup
+    expect(requests).toHaveLength(1);
+    expect(useRateLimitStore.getState()).toMatchObject({ open: true, until: NOW + 120_000 });
+  });
+
+  it("still opens the sheet when the browser hides Retry-After (the API didn't expose it)", async () => {
+    fakeServer(() => tooMany(null));
+    await api.get("/ad/latest").catch(() => {});
+    expect(useRateLimitStore.getState()).toMatchObject({ open: true, until: null });
+  });
+
+  it("keeps the latest time when several requests are refused at once", async () => {
+    const waits = { "/ad/latest": 30, "/ad": 600, "/vehicle": 10 };
+    fakeServer((config) => tooMany(waits[config.url]));
+    await Promise.all(Object.keys(waits).map((url) => api.get(url).catch(() => {})));
+    expect(useRateLimitStore.getState().until).toBe(NOW + 600_000);
+  });
+
+  it("a refused login while renewing the session shows 'too many', not 'session expired'", async () => {
+    fakeServer(protectedRoute(tooMany(60)));
+    const error = await api.get("/ad/latest", { headers: { Authorization: "Bearer old-token" } }).catch((e) => e);
+
+    expect(error.rateLimited).toBe(true);
+    expect(error.sessionExpired).toBeUndefined();
+    expect(useSessionStore.getState().expired).toBe(false);
+    expect(useRateLimitStore.getState().open).toBe(true);
+  });
+
+  it("other errors are not 'already shown': pages still show their own", async () => {
+    fakeServer(() => [500, {}]);
+    const error = await api.get("/ad/latest").catch((e) => e);
+    expect(alreadyShown(error)).toBe(false);
+    expect(useRateLimitStore.getState().open).toBe(false);
   });
 });

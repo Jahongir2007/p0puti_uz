@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import CreateAdPage from "./createAd.page";
 import { useAuthStore } from "../stores/auth.store";
 import { useSessionStore } from "../stores/session.store";
+import { useRateLimitStore } from "../stores/rateLimit.store";
 import { fakeServer } from "../test/http";
 import { renderWithApp } from "../test/render";
 
@@ -11,6 +12,7 @@ const cobalt = { id: "7", brand: "Chevrolet", model: "Cobalt", color: "oq", plat
 beforeEach(() => {
   useAuthStore.setState({ accessToken: "token" });
   useSessionStore.setState({ expired: false });
+  useRateLimitStore.setState({ open: false, until: null });
   vi.spyOn(console, "error").mockImplementation(() => {}); // the page logs refused ads
 });
 
@@ -95,6 +97,16 @@ describe("Create ad page: driver", () => {
     await fillAndSubmit();
     await waitFor(() => expect(useSessionStore.getState().expired).toBe(true));
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("on 'too many requests' shows no popup of its own, and keeps the form to post later", async () => {
+    server({ postAnswer: [429, { message: "ThrottlerException: Too Many Requests" }, { "Retry-After": "300" }] });
+    renderWithApp(<CreateAdPage />);
+    await fillAndSubmit();
+    await waitFor(() => expect(useRateLimitStore.getState().open).toBe(true));
+    expect(screen.queryByRole("alertdialog")).toBeNull(); // <RateLimitSheet /> lives in App
+    expect(screen.getByPlaceholderText("Jo‘nash shahri").value).toBe("Toshkent");
+    expect(screen.getByPlaceholderText("Masalan: 100 000").value.replace(/\D/g, "")).toBe("150000");
   });
 
   it("can't post a trip from a city to itself, and says why", async () => {
