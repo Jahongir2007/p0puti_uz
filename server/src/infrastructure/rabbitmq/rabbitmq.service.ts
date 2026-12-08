@@ -67,7 +67,7 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
             Buffer.from(JSON.stringify(data)),
             { persistent: true },
         );
-        console.log('Job message published');
+        // console.log('Job message published');
     }
 
     async consume(

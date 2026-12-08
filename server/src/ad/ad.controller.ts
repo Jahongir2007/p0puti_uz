@@ -19,6 +19,7 @@ import { MetricsService } from '../infrastructure/metrics/metrics.service.js';
 import type { Varchar } from '@prisma/orm-postgres/target/codec-types';
 import { UpdateAdDto } from './dto/updateAd.dto.js';
 import { AdType } from './enum/adType.enum.js';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('ad')
 export class AdController {
@@ -28,6 +29,7 @@ export class AdController {
     ){}
 
     @UseGuards(AuthGuard)
+    @Throttle({ default: { limit: 20, ttl: 600_000 } })
     @Post()
     async postTelegramUserAd(
         @Req() req: Request,

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { performance } from 'node:perf_hooks';
 
+export const SLOW_MS = 300;
 @Injectable()
 export class MetricsService {
 
@@ -11,11 +12,9 @@ export class MetricsService {
             end: (metadata?: Record<string, unknown>) => {
                 const duration = performance.now() - start;
 
-                console.log({
-                    metric: name,
-                    duration: `${duration.toFixed(2)}ms`,
-                    metadata,
-                });
+                if (duration >= SLOW_MS) {
+                    console.warn(`Slow: ${name} took ${duration.toFixed(0)} ms`, metadata ?? '');
+                }
 
                 return duration;
             },

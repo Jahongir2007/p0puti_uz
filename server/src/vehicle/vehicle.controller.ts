@@ -5,6 +5,7 @@ import { VehicleService } from './vehicle.service.js';
 import type { Request } from 'express';
 import { CreateVehicleDto } from './dto/createVehicle.dto.js';
 import { UpdateVehicleDto } from './dto/updateVehicle.dto.js';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('vehicle')
 export class VehicleController {
@@ -20,6 +21,7 @@ export class VehicleController {
     }
 
     @UseGuards(AuthGuard)
+    @Throttle({ default: { limit: 20, ttl: 600_000 } })
     @Post()
     async createTelegramUserVehicle(
         @Req() req: Request,
@@ -29,6 +31,7 @@ export class VehicleController {
     }
 
     @UseGuards(AuthGuard)
+    @Throttle({ default: { limit: 20, ttl: 600_000 } })
     @Patch(':vehicleId')
     async updateTelegramUserVehicle(
         @Req() req: Request,

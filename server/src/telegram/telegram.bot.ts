@@ -3,12 +3,17 @@ import { ConfigService } from '@nestjs/config';
 import { Bot, InlineKeyboard } from 'grammy';
 import { TelegramEventJob } from '../infrastructure/telegram/telegramEvent.interface';
 import { escapeHtml, formatDate } from '../utils/helpers.js';
+import { autoRetry } from '@grammyjs/auto-retry';
 
 type AdDuplicateData = Extract<TelegramEventJob, { type: 'AD_DUPLICATE' }>['data'];
 type AdCreatedData = Extract<TelegramEventJob, { type: 'AD_CREATED' }>['data'];
 type AdTooCloseData = Extract<TelegramEventJob, { type: 'AD_TOO_CLOSE' }>['data'];
 type AdInPastData = Extract<TelegramEventJob, {type: 'AD_IN_PAST'}>['data'];
 
+export function retryWhenRateLimited(bot: Bot): Bot {
+  bot.api.config.use(autoRetry({ maxRetryAttempts: 3, maxDelaySeconds: 60 }));
+  return bot;
+}
 @Injectable()
 export class TelegramBot implements OnModuleInit {
   private readonly bot: Bot;
@@ -29,7 +34,7 @@ export class TelegramBot implements OnModuleInit {
         throw new Error('MINI_APP_URL is not defined');
     }
 
-    this.bot = new Bot(token);
+    this.bot = retryWhenRateLimited(new Bot(token));
 
     this.miniAppUrl = miniAppUrl;
     this.registerHandlers(miniAppUrl);

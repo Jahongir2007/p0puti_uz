@@ -22,13 +22,14 @@ export function configureApp(app: INestApplication) {
     });
 
     app.setGlobalPrefix('api');
+    app.getHttpAdapter().getInstance().set('trust proxy', 'loopback');
 
     app.useGlobalPipes(
         new ValidationPipe({
             whitelist: true,
             transform: true,
             exceptionFactory: (errors) => {
-                console.log(JSON.stringify(errors, null, 2));
+                console.warn('Invalid request:', errors.map((e) => e.property).join(', '));
                 return new BadRequestException(errors);
             },
         }),
