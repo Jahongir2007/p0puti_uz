@@ -14,6 +14,7 @@ import './index.css'
 import App from './App.jsx'
 import "./i18n";
 import { initTheme } from "./theme";
+import { alreadyShown } from "./api/axios.api";
 
 // Light/dark before the first render, so the page never flashes the wrong theme
 initTheme();
@@ -26,7 +27,7 @@ const queryClient = new QueryClient({
     queries: { 
       staleTime: 60_000, 
       refetchOnWindowFocus: false,
-      retry: (count, err) => !err?.sessionExpired && count < 3, 
+      retry: (count, err) => !alreadyShown(err) && count < 3,
     },
   },
 });

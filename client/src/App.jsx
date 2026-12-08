@@ -8,6 +8,7 @@ import { AuthGate } from "./components/authGate.component";
 import AdPage from "./pages/ad.page";
 import UserAdsPage from "./pages/userAds.page";
 import { SessionExpiredModal } from "./components/sessionExpiredModal.component";
+import { RateLimitSheet } from "./components/rateLimitSheet.component";
 
 function App() {
     const [activeSection, setActiveSection] = useState("home");
@@ -40,7 +41,8 @@ function App() {
         </div>
       </AuthGate>
 
-      {/* Outside AuthGate so it covers every page, navbar included */}
+      {/* Outside AuthGate so they cover every page, navbar included. Session popup last: it stays on top */}
+      <RateLimitSheet />
       <SessionExpiredModal />
       </>
     );

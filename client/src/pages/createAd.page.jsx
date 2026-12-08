@@ -24,6 +24,7 @@ import { useTranslation } from "react-i18next";
 import { getTelegramUserVehicles } from "../api/vehicle.api";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { postTelegramUserAd } from "../api/ad.api";
+import { alreadyShown } from "../api/axios.api";
 import { CityInput } from "../components/cityInput.component";
 import { samePlace } from "../utils/locations";
 import { BottomSheet } from "../components/bottomSheet.component";
@@ -188,7 +189,7 @@ function CreateAdPage({ onNavigate }) {
     createAdMutation(adData, {
       onSuccess: (data) => setResult(data.queued === false ? RESULTS.posted : RESULTS.success),
       onError: (error) => {
-        if (error.sessionExpired) return; // the session popup is already showing
+        if (alreadyShown(error)) return; // the session or too-many-requests popup is already showing
         console.error("Failed to create ad:", error);
         setResult(resultForError(error));
       },
