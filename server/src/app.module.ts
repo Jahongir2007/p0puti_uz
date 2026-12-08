@@ -11,6 +11,9 @@ import { RabbitMQModule } from './infrastructure/rabbitmq/rabbitmq.module.js';
 import { MetricsModule } from './infrastructure/metrics/metrics.module.js';
 import { DbWarmup } from './infrastructure/database/db.warmup.js';
 import { validateEnv } from './config/env.validation.js';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { whoIsAsking } from './infrastructure/throttle/who-is-asking.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -26,8 +29,12 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AdModule,
     RabbitMQModule,
     MetricsModule,
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 60_000, limit: 100 }],
+      getTracker: whoIsAsking,
+    }),
   ],
   controllers: [AppController],
-  providers: [AppService, DbWarmup],
+  providers: [AppService, DbWarmup, { provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

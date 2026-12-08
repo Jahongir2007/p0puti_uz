@@ -6,6 +6,7 @@
 // The test database is migrated automatically and must NOT be your dev database:
 // these tests create users, cars and ads in it. Every run uses new random IDs, so no cleanup.
 import crypto from 'node:crypto';
+import { inspect } from 'node:util';
 import { execSync } from 'node:child_process';
 import dotenv from 'dotenv';
 import request from 'supertest';
@@ -300,6 +301,23 @@ describe('reading, updating and cancelling ads', () => {
         expect((await http().get(`${q}&time=25:00`).set(auth)).body).toEqual({ success: false, error: 'Invalid time, expected HH:MM' });
     });
 
+    it('never writes ads, their authors or what was sent to the log', async () => {
+        const { auth, id, day, car } = await userWithAd(); // the author is "E2E", the note "e2e"
+        const log = vi.spyOn(console, 'log');
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        log.mockClear();
+        await http().get(`/api/ad/${id}`).set(auth).expect(200);
+        await http().get(`/api/ad/search?from=Toshkent&to=Samarqand&date=${day}`).set(auth).expect(200);
+        await http().post('/api/ad').set(auth).send(driverAd(car, futureDay(), { seats: 9, note: 'my private note' })).expect(400);
+
+        const logged = inspect([...log.mock.calls, ...warn.mock.calls], { depth: 8 });
+        expect(logged).not.toContain('E2E');
+        expect(logged).not.toContain('my private note');
+        expect(logged).not.toContain(id);
+        expect(warn).toHaveBeenCalledWith('Invalid request:', 'seats'); // the field name is enough
+        warn.mockRestore();
+    });
+
     it('updates your own ad', async () => {
         const { auth, id } = await userWithAd();
         expect((await http().patch(`/api/ad/${id}`).set(auth).send({ price: 160000, seats: 2, description: 'updated' })).body).toEqual({ success: true });
@@ -320,5 +338,40 @@ describe('reading, updating and cancelling ads', () => {
         expect((await http().get('/api/ad/latest?limit=50').set(auth)).body.data.map((a: any) => a.id)).not.toContain(id);
         expect((await http().get(`/api/ad/${id}`).set(auth)).body.data.ad.status).toBe('CANCELLED');
         expect((await http().post('/api/ad').set(auth).send(driverAd(car, day))).body).toMatchObject({ success: true });
+    });
+});
+
+describe('rate limits', () => {
+    it('posting: 20 ads per 10 minutes per user; the 21st gets 429, others can still post', async () => {
+        const { auth } = await login();
+        const car = await addCar(auth);
+        for (let i = 0; i < 20; i++) {
+            await http().post('/api/ad').set(auth).send(driverAd(car)).expect(201); // posted, or refused as a clash: both count
+        }
+        const tooMany = await http().post('/api/ad').set(auth).send(driverAd(car));
+        expect(tooMany.status).toBe(429);
+
+        const other = await login();
+        await http().post('/api/ad').set(other.auth).send(passengerAd()).expect(201);
+    });
+
+    it('logins count per Telegram user, not per IP (carriers put many people behind one IP)', async () => {
+        const telegramId = newTelegramId();
+        const body = () => ({ initData: initData({ id: telegramId, first_name: 'E2E' }) });
+        for (let i = 0; i < 100; i++) await http().post('/api/auth/telegram').send(body()).expect(201);
+        expect((await http().post('/api/auth/telegram').send(body())).status).toBe(429);
+
+        await login(); // someone else, from the same IP: fine
+    });
+
+    it('behind a proxy, counts the real client IP from X-Forwarded-For', async () => {
+        const fromIp = (ip: string) => http().post('/api/auth/telegram').set('X-Forwarded-For', ip).send({});
+        for (let i = 0; i < 100; i++) expect((await fromIp('203.0.113.7')).status).toBe(401); // no initData: refused
+        expect((await fromIp('203.0.113.7')).status).toBe(429);
+        expect((await fromIp('203.0.113.8')).status).toBe(401); // another client: not blocked
+    });
+
+    it('never limits the health check', async () => {
+        for (let i = 0; i < 120; i++) await http().get('/api').expect(200);
     });
 });

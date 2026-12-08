@@ -16,7 +16,7 @@ const plateTaken = {
 @Injectable()
 export class VehicleService {
     async getTelegramUserVehiclesByUserId(userId: bigint){
-        console.log("User Id:", userId);
+        // console.log("User Id:", userId);
         let userVehicles = await db.orm.public.Vehicles
             .where({
                 userId: BigInt(userId),

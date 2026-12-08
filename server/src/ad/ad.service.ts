@@ -24,7 +24,7 @@ export class AdService {
         config: ConfigService
     ){
         this.mode = readAdWriteMode(config);
-        console.log(`Ads are saved in ${this.mode} mode`);
+        // console.log(`Ads are saved in ${this.mode} mode`);
     }
 
     async postTelegramUserAd(adData: PostAdInterface, userId: bigint){
@@ -161,8 +161,8 @@ export class AdService {
                 related.push(...more);
             }
 
-            console.log("Ad:", ad);
-            console.log("related:", related);
+            // console.log("Ad:", ad);
+            // console.log("related:", related);
 
             return {
                 success: true as const,
@@ -252,14 +252,14 @@ export class AdService {
             const page = hasMore ? rows.slice(0, take) : rows;
             const lastAd = page.at(-1);
 
-            console.log(
-                {
-                    success: true as const,
-                    data: serialize(page) as Record<string, unknown>[],
-                    // BigInt can't go into JSON → send cursor as a string
-                    nextCursor: hasMore && lastAd ? String(lastAd.id) : null,
-                }
-            )
+            // console.log(
+            //     {
+            //         success: true as const,
+            //         data: serialize(page) as Record<string, unknown>[],
+            //         // BigInt can't go into JSON → send cursor as a string
+            //         nextCursor: hasMore && lastAd ? String(lastAd.id) : null,
+            //     }
+            // )
 
             return {
                 success: true as const,
