@@ -1,6 +1,7 @@
 import { plainToInstance } from 'class-transformer';
-import { Matches, MinLength, IsIn, IsInt, Min, Max, IsOptional, IsString, validateSync } from "class-validator";
+import { Matches, MinLength, IsIn, IsInt, Min, Max, IsOptional, IsString, validateSync, ValidateIf } from "class-validator";
 
+const isSet = (value: unknown) => value !== undefined && value !== null && value !== '';
 class EnvironmentVariables {
     @Matches(/^postgres(ql)?:\/\/.+/, {
         message: 'DATABASE_URL must look like postgresql://user:password@host:5432/db'
@@ -38,6 +39,18 @@ class EnvironmentVariables {
     @IsOptional()
     @IsString()
     EXPIRE_ADS_CRON?: string;
+
+    @ValidateIf((env) => isSet(env.TELEGRAM_GROUP_CHAT_ID))
+    @Matches(/^(-\d+|@[A-Za-z0-9_]{5,})$/, {
+        message: 'TELEGRAM_GROUP_CHAT_ID must be the group id, like -1001234567890 (the bot prints it when you add it to the group)',
+    })
+    TELEGRAM_GROUP_CHAT_ID?: string;
+
+    @ValidateIf((env) => isSet(env.TELEGRAM_GROUP_CHAT_ID) || isSet(env.MINI_APP_LINK))
+    @Matches(/^https:\/\/t\.me\/[A-Za-z0-9_]{5,}(\/[A-Za-z0-9_]{3,})?$/, {
+        message: 'MINI_APP_LINK must be the mini app\'s t.me link, like https://t.me/p0puti_uz_bot/app (needed for TELEGRAM_GROUP_CHAT_ID)',
+    })
+    MINI_APP_LINK?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>) {

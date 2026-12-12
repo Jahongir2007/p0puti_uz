@@ -4,6 +4,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import amqp, { Channel, ChannelModel, ConsumeMessage } from 'amqplib';
+import { GROUP_POSTS_QUEUE } from '../telegram/groupPost.job.js';
 
 type Handler = (data: any, message: ConsumeMessage) => Promise<void>;
 type ConsumerDef = { queue: string; handler: Handler; prefetch: number };
@@ -35,7 +36,7 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
         this.channel.on('error', (e) => console.error('RabbitMQ channel error:', e));
 
         // await this.channel.assertQueue('ads', { durable: true });
-        for (const q of ['ads', 'telegram_events', 'users']) {
+        for (const q of ['ads', 'telegram_events', 'users', GROUP_POSTS_QUEUE]) {
             await this.channel.assertQueue(q, { durable: true });
         }
 

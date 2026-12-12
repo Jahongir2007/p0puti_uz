@@ -64,6 +64,7 @@ model Ads {
   description    VarChar(1000)?
 
   status         AdStatus       @default(ACTIVE)
+  groupMessageId Int?           @map("group_message_id")
 
   createdAt      Timestamptz    @default(now()) @map("created_at")
   updatedAt      Timestamptz    @default(now()) @map("updated_at")

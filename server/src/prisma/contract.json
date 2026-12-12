@@ -114,6 +114,13 @@
                   }
                 }
               },
+              "groupMessageId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -256,6 +263,9 @@
                 },
                 "fromLocation": {
                   "column": "from_location"
+                },
+                "groupMessageId": {
+                  "column": "group_message_id"
                 },
                 "id": {
                   "column": "id"
@@ -659,6 +669,11 @@
                     "length": 500
                   }
                 },
+                "group_message_id": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/int8@1",
                   "default": {
@@ -1034,7 +1049,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0f5896e5c306393d8f5aadc75d11d67ff55b15074972f163881df2ec8da11dcd"
+    "storageHash": "fd90de7d9c4530efd4aadc47ca6eaa0e32ae2b53aefe1b6d2810239d63d880a5"
   },
   "capabilities": {
     "postgres": {

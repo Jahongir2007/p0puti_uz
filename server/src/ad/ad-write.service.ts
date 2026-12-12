@@ -5,6 +5,8 @@ import { Varchar } from '@prisma/orm-postgres/target/codec-types';
 import { db } from '../prisma/db.js';
 import { samePlace, tashkentToInstant } from '../utils/helpers.js';
 import { PostAdInterface } from './interface/postAd.interface.js';
+import { RabbitMQService } from '../infrastructure/rabbitmq/rabbitmq.service.js';
+import { GROUP_POSTS_QUEUE, GroupPostJob } from '../infrastructure/telegram/groupPost.job.js';
 
 // ---------- AD_WRITE_MODE ----------
 
@@ -44,6 +46,8 @@ type Queryable = Pick<typeof db, 'orm'>;
 
 @Injectable()
 export class AdWriteService {
+    constructor(private readonly rabbitMQ: RabbitMQService){}
+
     // All the rules for a new ad. Read-only, so the API can run it before queueing.
     async check(ad: NewAd, q: Queryable = db): Promise<AdError | null> {
         if(samePlace(ad.from, ad.to)){
@@ -98,7 +102,7 @@ export class AdWriteService {
         if(samePlace(ad.from, ad.to)){
             return { success: false as const, code: "SAME_CITY", message: "The same city post is not allowed" }
         }
-        return db.transaction(async (tx) => {
+        const result = await db.transaction(async (tx) => {
             // Lock the user's row. If the same user posts twice at once (a double tap),
             // the second request waits here until the first has saved, then sees it as a duplicate.
             const lockUser = db.raw.sql`
@@ -130,6 +134,9 @@ export class AdWriteService {
 
             return { success: true as const, adId: created.id };
         });
+
+        if(result.success) await this.updateGroupPost(result.adId);
+        return result;
     }
 
     async update(
@@ -153,7 +160,9 @@ export class AdWriteService {
                 updatedAt: Temporal.Now.instant(),
             });
 
-        return updated ? { success: true as const } : fail('AD_NOT_FOUND', 'Ad not found');
+        if(!updated) return fail('AD_NOT_FOUND', 'Ad not found');
+        await this.updateGroupPost(adId);
+        return { success: true as const };
     }
 
     async cancel(userId: bigint, adId: bigint): Promise<{ success: true } | AdError> {
@@ -161,7 +170,9 @@ export class AdWriteService {
             .where({ id: adId, userId, status: 'ACTIVE' })
             .update({ status: 'CANCELLED', deletedAt: Temporal.Now.instant() });
 
-        return cancelled ? { success: true as const } : fail('AD_NOT_FOUND', 'Ad not found');
+        if(!cancelled) return fail('AD_NOT_FOUND', 'Ad not found');
+        await this.updateGroupPost(adId);
+        return { success: true as const };
     }
 
     // Tashkent date + "HH:mm" → instants. Arrival earlier than departure means the next day.
@@ -177,5 +188,16 @@ export class AdWriteService {
         }
 
         return { departureDate, departureTime, arrivalTime };
+    }
+
+    private async updateGroupPost(adId: bigint){
+        try{
+            const job: GroupPostJob = {
+                adId: String(adId)
+            }
+            await this.rabbitMQ.publish(GROUP_POSTS_QUEUE, job);
+        }catch(err){
+            console.error(`Could not queue the group post of ad ${adId}:`, err);
+        }
     }
 }

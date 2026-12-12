@@ -1,6 +1,6 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Bot, InlineKeyboard } from 'grammy';
+import { Bot, InlineKeyboard, GrammyError } from 'grammy';
 import { TelegramEventJob } from '../infrastructure/telegram/telegramEvent.interface';
 import { escapeHtml, formatDate } from '../utils/helpers.js';
 import { autoRetry } from '@grammyjs/auto-retry';
@@ -18,6 +18,9 @@ export function retryWhenRateLimited(bot: Bot): Bot {
 export class TelegramBot implements OnModuleInit {
   private readonly bot: Bot;
   private readonly miniAppUrl: string;
+
+  private readonly groupChatId?: string;
+  private readonly miniAppLink?: string;
 
   constructor(
     private readonly configService: ConfigService,
@@ -38,6 +41,9 @@ export class TelegramBot implements OnModuleInit {
 
     this.miniAppUrl = miniAppUrl;
     this.registerHandlers(miniAppUrl);
+
+    this.groupChatId = this.configService.get<string>('TELEGRAM_GROUP_CHAT_ID') || undefined;
+    this.miniAppLink = this.configService.get<string>('MINI_APP_LINK') || undefined
   }
 
   private registerHandlers(miniAppUrl: string): void {
@@ -63,6 +69,12 @@ Olg'a! 🚀`,
           reply_markup: keyboard,
         },
       );
+    });
+
+    this.bot.on('my_chat_member', (ctx) => {
+      const { chat, new_chat_member } = ctx.myChatMember;
+      if (chat.type === 'private') return;
+      console.log(`Bot is "${new_chat_member.status}" in "${chat.title}". Its TELEGRAM_GROUP_CHAT_ID: ${chat.id}`);
     });
 
     this.bot.command('help', async (ctx) => {
@@ -136,6 +148,38 @@ Olg'a! 🚀`,
         parse_mode: 'HTML',
         reply_markup: new InlineKeyboard().webApp('🚗 P0Puti.uz ni ochish', this.miniAppUrl),
       })
+    }
+
+    get hasGroup(): boolean {
+      return Boolean(this.groupChatId);
+    }
+
+    async postToGroup(adId: string, text: string): Promise<number>{
+      const message = await this.bot.api.sendMessage(this.groupChatId!, text, {
+        parse_mode: 'HTML',
+        link_preview_options: { is_disabled: true },
+        reply_markup: this.contactButton(adId),
+      });
+
+      return message.message_id;
+    }
+
+    async editGroupPost(messageId: number, adId: string, text: string, { ended = false } = {}): Promise<void>{
+      try{
+        await this.bot.api.editMessageText(
+          this.groupChatId!, messageId, text, {
+            parse_mode: 'HTML',
+            link_preview_options: { is_disabled: true },
+            ...(ended ? {} : { reply_markup: this.contactButton(adId) }),
+          });
+      }catch(err){
+        if(err instanceof GrammyError && err.description.includes('message is not modified')) return;
+        throw err;
+      }
+    }
+
+    private contactButton(adId: string){
+      return new InlineKeyboard().url('📞 Bog‘lanish', `${this.miniAppLink}?startapp=ad_${adId}`);
     }
 
   onModuleInit(): void {
