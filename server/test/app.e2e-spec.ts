@@ -10,6 +10,9 @@ import { inspect } from 'node:util';
 import { execSync } from 'node:child_process';
 import dotenv from 'dotenv';
 import request from 'supertest';
+import amqp from 'amqplib';
+import { Temporal } from 'temporal-polyfill';
+import { fakeMetrics, fakeRabbit } from './support/fakes.js';
 import type { INestApplication } from '@nestjs/common';
 
 const TEST_DB = process.env.TEST_DATABASE_URL;
@@ -30,8 +33,9 @@ const futureDay = () => {
 };
 const yesterday = () => new Date(Date.now() - 86400000 + 5 * 3600000).toISOString().slice(0, 10);
 
-function initData(user: Record<string, unknown>, authDate = Math.floor(Date.now() / 1000)) {
-    const fields = { auth_date: String(authDate), user: JSON.stringify(user) };
+// `extra`: the other fields Telegram signs, e.g. start_param when the app is opened from a group post's button
+function initData(user: Record<string, unknown>, authDate = Math.floor(Date.now() / 1000), extra: Record<string, string> = {}) {
+    const fields = { auth_date: String(authDate), user: JSON.stringify(user), ...extra };
     const check = Object.entries(fields).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`).join('\n');
     const secret = crypto.createHmac('sha256', 'WebAppData').update(BOT_TOKEN).digest();
     const hash = crypto.createHmac('sha256', secret).update(check).digest('hex');
@@ -373,5 +377,105 @@ describe('rate limits', () => {
 
     it('never limits the health check', async () => {
         for (let i = 0; i < 120; i++) await http().get('/api').expect(200);
+    });
+});
+
+describe('the Telegram ads group', () => {
+    // Takes every job waiting in the group_posts queue. Nothing consumes it during these tests
+    // (the bot isn't running), so the API's jobs wait there.
+    async function takeGroupJobs(): Promise<string[]> {
+        const connection = await amqp.connect(process.env.RABBITMQ_URL!);
+        const channel = await connection.createChannel();
+        const adIds: string[] = [];
+        for (let m = await channel.get('group_posts', { noAck: true }); m; m = await channel.get('group_posts', { noAck: true })) {
+            adIds.push(JSON.parse(m.content.toString()).adId);
+        }
+        await connection.close();
+        return adIds;
+    }
+    // The jobs for one ad, once they've arrived (publishing doesn't wait for the broker)
+    async function jobsFor(adId: string, expected: number) {
+        let mine: string[] = [];
+        for (let i = 0; i < 20 && mine.length < expected; i++) {
+            mine = mine.concat((await takeGroupJobs()).filter((id) => id === adId));
+            if (mine.length < expected) await new Promise((r) => setTimeout(r, 100));
+        }
+        return mine;
+    }
+
+    // The bot's side, against the real database, with a fake Telegram
+    async function groupWorker() {
+        const { GroupPostWorker } = await import('../src/workers/telegram/group-post.service.js');
+        const bot = {
+            hasGroup: true,
+            postToGroup: vi.fn(async (_adId: string, _text: string) => 4242),
+            editGroupPost: vi.fn(async (_messageId: number, _adId: string, _text: string, _options?: { ended?: boolean }) => {}),
+        };
+        return { worker: new GroupPostWorker(fakeRabbit() as any, fakeMetrics() as any, bot as any), bot };
+    }
+    const groupMessageId = async (adId: string) => {
+        const { db } = await import('../src/prisma/db.js');
+        return (await db.orm.public.Ads.where({ id: BigInt(adId) }).first())?.groupMessageId;
+    };
+
+    it('opening the app from a group post logs in: start_param is part of what Telegram signs', async () => {
+        const fromGroup = { start_param: 'ad_42', chat_type: 'supergroup', chat_instance: '-8051234567890' };
+        const res = await http().post('/api/auth/telegram').send({ initData: initData({ id: newTelegramId(), first_name: 'E2E' }, undefined, fromGroup) });
+        expect(res.status).toBe(201);
+    });
+
+    it('posting, editing and cancelling an ad each queue its group post', async () => {
+        await takeGroupJobs(); // start from an empty queue
+        const { auth } = await login();
+        const car = await addCar(auth);
+        const id = (await http().post('/api/ad').set(auth).send(driverAd(car)).expect(201)).body.data.id;
+        expect(await jobsFor(id, 1)).toEqual([id]);
+
+        await http().patch(`/api/ad/${id}`).set(auth).send({ price: 120000, seats: 2 }).expect(200);
+        await http().delete(`/api/ad/${id}`).set(auth).expect(200);
+        expect(await jobsFor(id, 2)).toEqual([id, id]);
+    });
+
+    it('a refused ad queues nothing', async () => {
+        await takeGroupJobs();
+        const { auth } = await login();
+        await http().post('/api/ad').set(auth).send(passengerAd(yesterday())).expect(201); // AD_IN_PAST
+        await new Promise((r) => setTimeout(r, 300));
+        expect(await takeGroupJobs()).toEqual([]);
+    });
+
+    it('the bot posts a new ad, saves its message id, and marks the post when the ad is cancelled', async () => {
+        const { auth } = await login();
+        const car = await addCar(auth);
+        const id = (await http().post('/api/ad').set(auth).send(driverAd(car)).expect(201)).body.data.id;
+        const { worker, bot } = await groupWorker();
+
+        await worker.sync({ adId: id });
+        expect(bot.postToGroup).toHaveBeenCalledWith(id, expect.stringContaining('<b>Toshkent → Samarqand</b>'));
+        expect(await groupMessageId(id)).toBe(4242); // the new column, through the migration
+
+        await http().delete(`/api/ad/${id}`).set(auth).expect(200);
+        await worker.sync({ adId: id });
+        expect(bot.editGroupPost).toHaveBeenCalledWith(4242, id, expect.stringMatching(/^❌ <b>Bekor qilindi<\/b>/), { ended: true });
+        expect(bot.postToGroup).toHaveBeenCalledTimes(1); // never posted twice
+    });
+
+    it('the daily expiry queues the group posts of the ads it expires', async () => {
+        const { db } = await import('../src/prisma/db.js');
+        const { AdExpirationService } = await import('../src/workers/ad-expiration/ad-expiration.service.js');
+        const { userId } = await login();
+        const departed = Temporal.Now.instant().subtract({ hours: 2 });
+        // An ad that departed 2 hours ago and was posted in the group (the API can't post one in the past)
+        const ad = await db.orm.public.Ads.create({
+            type: 'PASSENGER', userId: BigInt(userId), departureDate: departed, departureTime: departed,
+            fromLocation: 'Toshkent' as any, toLocation: 'Buxoro' as any, price: 100000, seats: 1, luggageAllowed: false,
+            groupMessageId: 777,
+        });
+        const rabbit = fakeRabbit();
+
+        await new AdExpirationService(fakeMetrics() as any, rabbit as any).expirePastAds();
+
+        expect((await db.orm.public.Ads.where({ id: ad.id }).first())?.status).toBe('EXPIRED');
+        expect(rabbit.published).toContainEqual({ queue: 'group_posts', data: { adId: String(ad.id) } });
     });
 });

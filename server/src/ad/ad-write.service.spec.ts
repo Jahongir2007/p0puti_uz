@@ -1,6 +1,7 @@
 import { Temporal } from 'temporal-polyfill';
-import { queryChain } from '../../test/support/fakes.js';
+import { fakeRabbit, queryChain } from '../../test/support/fakes.js';
 import { AdWriteService, readAdWriteMode } from './ad-write.service.js';
+import { db } from '../prisma/db.js';
 
 vi.mock('../prisma/db.js', () => ({ db: {} })); // check() gets its queries passed in; never load the real client
 
@@ -19,7 +20,7 @@ const fakeDb = ({ vehicle = { id: 7n } as unknown, otherAd = null as unknown } =
     return { q: { orm: { public: { Vehicles: vehicles, Ads: ads } } } as any, vehicles, ads };
 };
 
-const service = new AdWriteService();
+const service = new AdWriteService(fakeRabbit() as any);
 
 describe('readAdWriteMode', () => {
     const config = (value?: string) => ({ get: () => value }) as any;
@@ -104,5 +105,59 @@ describe('AdWriteService.create', () => {
     it('Post ads for the same city is not allowed', async () => {
         await expect(service.create({...driverAd, from: "Toshkent", to: "Toshkent"}))
             .resolves.toMatchObject({success: false as const, code: "SAME_CITY", message: "The same city post is not allowed"});
+    });
+});
+
+describe('AdWriteService: the ad\'s post in the Telegram group', () => {
+    // A service whose database answers what the test wants, and whose RabbitMQ remembers what was queued
+    function withDb({ existing = null as unknown, otherAd = null as unknown, updated = { id: 42n } as unknown } = {}) {
+        const rabbit = fakeRabbit();
+        const ads = queryChain({ first: existing ?? otherAd, create: { id: 42n }, update: updated });
+        const tx = { query: vi.fn(async () => []), orm: { public: { Vehicles: queryChain({ first: { id: 7n } }), Ads: ads } } };
+        Object.assign(db, {
+            orm: tx.orm,
+            raw: { sql: () => ({ returnsRow: () => ({ build: () => 'lock the user' }) }) },
+            transaction: async (work: (t: typeof tx) => unknown) => work(tx),
+        });
+        return { service: new AdWriteService(rabbit as any), rabbit };
+    }
+    const groupJobs = (rabbit: ReturnType<typeof fakeRabbit>) => rabbit.published.filter((p) => p.queue === 'group_posts');
+    const activeAd = { id: 42n, status: 'ACTIVE', departureTime: Temporal.Now.instant().add({ hours: 48 }) };
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('a new ad is queued for the group once it is saved', async () => {
+        const { service, rabbit } = withDb();
+        await expect(service.create(driverAd)).resolves.toEqual({ success: true, adId: 42n });
+        expect(groupJobs(rabbit)).toEqual([{ queue: 'group_posts', data: { adId: '42' } }]);
+    });
+
+    it('a refused ad is not', async () => {
+        const { service, rabbit } = withDb({ otherAd: { id: 1n } }); // overlaps the driver's other ad
+        await expect(service.create(driverAd)).resolves.toMatchObject({ code: 'AD_DUPLICATE' });
+        expect(groupJobs(rabbit)).toEqual([]);
+    });
+
+    it('an edit and a cancel are queued too, so the post follows', async () => {
+        const { service, rabbit } = withDb({ existing: activeAd });
+        await service.update(5n, 42n, { price: 120000, seats: 2 });
+        await service.cancel(5n, 42n);
+        expect(groupJobs(rabbit).map((j) => j.data)).toEqual([{ adId: '42' }, { adId: '42' }]);
+    });
+
+    it('nothing is queued when the ad to edit or cancel is not found', async () => {
+        const { service, rabbit } = withDb({ existing: null, updated: null });
+        await expect(service.update(5n, 42n, { price: 1, seats: 1 })).resolves.toMatchObject({ code: 'AD_NOT_FOUND' });
+        await expect(service.cancel(5n, 42n)).resolves.toMatchObject({ code: 'AD_NOT_FOUND' });
+        expect(groupJobs(rabbit)).toEqual([]);
+    });
+
+    it('the ad is saved even when RabbitMQ is down', async () => {
+        const { service, rabbit } = withDb();
+        rabbit.publish.mockRejectedValue(new Error('Channel closed'));
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        await expect(service.create(driverAd)).resolves.toEqual({ success: true, adId: 42n });
+        expect(error).toHaveBeenCalledWith('Could not queue the group post of ad 42:', expect.any(Error));
     });
 });

@@ -11,6 +11,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ScheduleModule, SchedulerRegistry } from '@nestjs/schedule';
 import { AdExpirationService, EXPIRE_ADS_JOB, EXPIRE_ADS_TZ } from './ad-expiration.service';
 import { MetricsService } from '../../infrastructure/metrics/metrics.service';
+import { RabbitMQService } from '../../infrastructure/rabbitmq/rabbitmq.service';
+import { fakeMetrics, fakeRabbit, queryChain } from '../../../test/support/fakes';
+import { db } from '../../prisma/db';
 
 async function createModule(): Promise<TestingModule> {
   const moduleRef = await Test.createTestingModule({
@@ -18,6 +21,7 @@ async function createModule(): Promise<TestingModule> {
     providers: [
       AdExpirationService,
       { provide: MetricsService, useValue: { start: () => ({ end() {} }) } },
+      { provide: RabbitMQService, useValue: fakeRabbit() },
     ],
   }).compile();
   await moduleRef.init(); // ← this is when the cron job gets registered
@@ -57,5 +61,20 @@ describe('expire-past-ads schedule', () => {
 
     await vi.advanceTimersByTimeAsync(10_000);  // → 00:01:05
     expect(spy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('expirePastAds', () => {
+  it('expires departed ads, and queues the group posts of those that were posted', async () => {
+    const ads = queryChain({ updateAll: [{ id: 1n, groupMessageId: 555 }, { id: 2n, groupMessageId: null }] });
+    (db as any).orm = { public: { Ads: ads } };
+    const rabbit = fakeRabbit();
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    const count = await new AdExpirationService(fakeMetrics() as any, rabbit as any).expirePastAds();
+
+    expect(count).toBe(2);
+    expect(ads.updateAll).toHaveBeenCalledWith(expect.objectContaining({ status: 'EXPIRED' }));
+    expect(rabbit.published).toEqual([{ queue: 'group_posts', data: { adId: '1' } }]); // ad 2 was never posted
   });
 });
