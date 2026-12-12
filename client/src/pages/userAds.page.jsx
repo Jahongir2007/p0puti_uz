@@ -18,6 +18,7 @@ import { useInfiniteScroll } from "../hooks/useInfiniteScroll.hook";
 import { formatDeparture } from "../utils/helpers";
 import { localizedName } from "../utils/locations";
 import { showConfirm } from "../utils/telegram";
+import { alreadyShown } from "../api/axios.api";
 import { BottomSheet } from "../components/bottomSheet.component";
 import { PriceInput } from "../components/priceInput.component";
 import { groupDigits } from "../utils/helpers";
@@ -58,7 +59,7 @@ function UserAdCard({ ad, onOpen }) {
     if (!(await showConfirm(t("deleteConfirm")))) return;
     deleteAd.mutate(ad.id, {
       onError: (error) => {
-        if (error.sessionExpired) return;
+        if (alreadyShown(error)) return;
         setSheet(errorSheet(error, "deleteFailed"));
       },
     });
@@ -84,7 +85,7 @@ function UserAdCard({ ad, onOpen }) {
       {
         onSuccess: () => setIsEditing(false),
         onError: (error) => {
-          if (error.sessionExpired) return;
+          if (alreadyShown(error)) return;
           setSheet(errorSheet(error, "updateFailed"));
         },
       }

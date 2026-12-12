@@ -19,6 +19,7 @@ import {
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { authenticateTelegram } from "../api/auth.api";
+import { alreadyShown } from "../api/axios.api";
 import ProfilePageSkeleton from "./skeletons/profile.skeleton.page";
 import ProfileError from "../components/profileError.component";
 import {
@@ -346,9 +347,8 @@ function ProfilePage({ onNavigate }) {
       setAddCarForm(EMPTY_CAR);
     },
     onError: (err) => {
-      if(err.sessionExpired) return;
+      if (alreadyShown(err)) return;
       console.error(err);
-      if (err.sessionExpired) return;
       setVehicleSheet(vehicleErrorSheet(err, "addFailed"));
     },
   });
@@ -361,9 +361,8 @@ function ProfilePage({ onNavigate }) {
       setEditCarForm(EMPTY_CAR);
     },
     onError: (err) => {
-      if(err.sessionExpired) return;
+      if (alreadyShown(err)) return;
       console.error(err);
-      if (err.sessionExpired) return;
       setVehicleSheet(vehicleErrorSheet(err, "updateFailed"));
     },
   });
@@ -372,9 +371,8 @@ function ProfilePage({ onNavigate }) {
     mutationFn: ({ vehicleId }) => deleteTelegramUserVehicle(vehicleId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["vehicles"] }),
     onError: (err) => {
-      if(err.sessionExpired) return;
+      if (alreadyShown(err)) return;
       console.error(err);
-      if (err.sessionExpired) return;
       setVehicleSheet(vehicleErrorSheet(err, "deleteFailed"));
     },
   });

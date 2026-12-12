@@ -10,6 +10,14 @@
     "message": "Xavfsizlik maqsadida sessiyangiz yakunlandi. Davom etish uchun ilovani yopib, qayta oching.",
     "close": "Ilovani yopish"
   },
+  "rateLimited": {
+    "title": "Juda tez",
+    "message": "Juda ko‘p urinish bo‘ldi. Birozdan keyin qayta urinib ko‘ring.",
+    "inSeconds": "Juda ko‘p urinish bo‘ldi. {{count}} soniyadan keyin qayta urinib ko‘ring.",
+    "inMinutes": "Juda ko‘p urinish bo‘ldi. {{count}} daqiqadan keyin qayta urinib ko‘ring.",
+    "ready": "Endi qayta urinib ko‘rishingiz mumkin.",
+    "ok": "Tushunarli"
+  },
   "picker": {
     "close": "Yopish",
     "date": {
