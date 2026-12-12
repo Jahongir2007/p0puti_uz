@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'0f5896e5c306393d8f5aadc75d11d67ff55b15074972f163881df2ec8da11dcd'>;
+  StorageHashBase<'fd90de7d9c4530efd4aadc47ca6eaa0e32ae2b53aefe1b6d2810239d63d880a5'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -256,6 +256,7 @@ export type FieldOutputTypes = {
       readonly luggageAllowed: CodecTypes['pg/bool@1']['output'];
       readonly description: Varchar<1000> | null;
       readonly status: 'ACTIVE' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED';
+      readonly groupMessageId: CodecTypes['pg/int4@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly deletedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
@@ -302,6 +303,7 @@ export type FieldInputTypes = {
       readonly luggageAllowed: CodecTypes['pg/bool@1']['input'];
       readonly description: CodecTypes['sql/varchar@1']['input'] | null;
       readonly status: 'ACTIVE' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED';
+      readonly groupMessageId: CodecTypes['pg/int4@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly updatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly deletedAt: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
@@ -341,6 +343,7 @@ export type StorageColumnTypes = {
       readonly departure_time: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
       readonly description: Varchar<1000> | null;
       readonly from_location: Varchar<500>;
+      readonly group_message_id: CodecTypes['pg/int4@1']['output'] | null;
       readonly id: CodecTypes['pg/int8@1']['output'];
       readonly luggage_allowed: CodecTypes['pg/bool@1']['output'];
       readonly price: CodecTypes['pg/int4@1']['output'] | null;
@@ -387,6 +390,7 @@ export type StorageColumnInputTypes = {
       readonly departure_time: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
       readonly description: CodecTypes['sql/varchar@1']['input'] | null;
       readonly from_location: CodecTypes['sql/varchar@1']['input'];
+      readonly group_message_id: CodecTypes['pg/int4@1']['input'] | null;
       readonly id: CodecTypes['pg/int8@1']['input'];
       readonly luggage_allowed: CodecTypes['pg/bool@1']['input'];
       readonly price: CodecTypes['pg/int4@1']['input'] | null;
@@ -469,6 +473,7 @@ export namespace Models {
     luggageAllowed: CodecTypes['pg/bool@1']['output'];
     description: Varchar<1000> | null;
     status: 'ACTIVE' | 'COMPLETED' | 'CANCELLED' | 'EXPIRED';
+    groupMessageId: CodecTypes['pg/int4@1']['output'] | null;
     createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     updatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     deletedAt: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
@@ -590,6 +595,11 @@ type ContractBase = Omit<
                     readonly kind: 'literal';
                     readonly value: DefaultLiteralValue<'pg/text@1', 'ACTIVE'>;
                   };
+                };
+                readonly group_message_id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
                 };
                 readonly created_at: {
                   readonly nativeType: 'timestamptz';
@@ -926,6 +936,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly groupMessageId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -992,6 +1006,7 @@ type ContractBase = Omit<
                 readonly luggageAllowed: { readonly column: 'luggage_allowed' };
                 readonly description: { readonly column: 'description' };
                 readonly status: { readonly column: 'status' };
+                readonly groupMessageId: { readonly column: 'group_message_id' };
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly updatedAt: { readonly column: 'updated_at' };
                 readonly deletedAt: { readonly column: 'deleted_at' };

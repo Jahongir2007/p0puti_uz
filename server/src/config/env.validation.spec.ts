@@ -56,3 +56,29 @@ describe('parseOrigins', () => {
         expect(parseOrigins('https://a.uz, http://localhost:5173 ,')).toEqual(['https://a.uz', 'http://localhost:5173']);
     });
 });
+
+describe('validateEnv: the Telegram ads group', () => {
+    const link = 'https://t.me/p0puti_uz_bot/app';
+
+    it('is optional: unset or empty means no group', () => {
+        expect(problems(valid)).toBe('');
+        expect(problems({ ...valid, TELEGRAM_GROUP_CHAT_ID: '', MINI_APP_LINK: '' })).toBe('');
+    });
+
+    it('accepts a group id with the mini app link (Direct Link or Main Mini App)', () => {
+        expect(problems({ ...valid, TELEGRAM_GROUP_CHAT_ID: '-1001234567890', MINI_APP_LINK: link })).toBe('');
+        expect(problems({ ...valid, TELEGRAM_GROUP_CHAT_ID: '-1001234567890', MINI_APP_LINK: 'https://t.me/p0puti_uz_bot' })).toBe('');
+    });
+
+    it('needs the mini app link for a group: the posts\' button opens it', () => {
+        expect(problems({ ...valid, TELEGRAM_GROUP_CHAT_ID: '-1001234567890' })).toContain('MINI_APP_LINK');
+    });
+
+    it.each([
+        ['TELEGRAM_GROUP_CHAT_ID', { TELEGRAM_GROUP_CHAT_ID: '1001234567890', MINI_APP_LINK: link }], // a group id is negative
+        ['MINI_APP_LINK', { TELEGRAM_GROUP_CHAT_ID: '-100123', MINI_APP_LINK: 'https://p0puti.uz' }], // the web address, not t.me
+        ['MINI_APP_LINK', { MINI_APP_LINK: 't.me/p0puti_uz_bot/app' }],
+    ])('refuses a bad %s', (name, env) => {
+        expect(problems({ ...valid, ...env })).toContain(name);
+    });
+});
