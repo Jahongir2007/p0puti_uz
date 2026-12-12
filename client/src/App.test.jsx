@@ -79,6 +79,27 @@ describe("App", () => {
     expect(within(navbar()).getByRole("button", { name: "Bosh sahifa" }).getAttribute("aria-current")).toBe("page");
   });
 
+  it("opened from a group post's button, it starts on that ad; back goes home", async () => {
+    fakeTelegram({ initDataUnsafe: { user: { id: 1 }, start_param: "ad_5" } });
+    const requests = server();
+    renderWithApp(<App />);
+
+    expect(await screen.findByRole("heading", { name: "Safar tafsilotlari" })).toBeTruthy();
+    expect(await screen.findByText("Toshkent")).toBeTruthy();
+    expect(requests.some((r) => r.url === "/ad/5")).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Orqaga" }));
+    expect(await screen.findByRole("button", { name: /Toshkent → Samarqand/ })).toBeTruthy();
+    expect(within(navbar()).getByRole("button", { name: "Bosh sahifa" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it.each([["promo"], ["ad_"], ["ad_5x"], [undefined]])("starts on the home page for any other start link (%s)", async (param) => {
+    fakeTelegram({ initDataUnsafe: { user: { id: 1 }, start_param: param } });
+    server();
+    renderWithApp(<App />);
+    expect(await screen.findByRole("button", { name: /Toshkent → Samarqand/ })).toBeTruthy();
+  });
+
   it("switches pages with the navbar, and hides the navbar on an ad's page", async () => {
     server();
     renderWithApp(<App />);

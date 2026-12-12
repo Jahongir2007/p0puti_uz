@@ -9,10 +9,12 @@ import AdPage from "./pages/ad.page";
 import UserAdsPage from "./pages/userAds.page";
 import { SessionExpiredModal } from "./components/sessionExpiredModal.component";
 import { RateLimitSheet } from "./components/rateLimitSheet.component";
+import { adFromStartLink } from "./utils/telegram";
 
 function App() {
-    const [activeSection, setActiveSection] = useState("home");
-    const [adId, setAdId] = useState(null);
+    // Opened from an ad's post in the Telegram group: start on that ad
+    const [activeSection, setActiveSection] = useState(() => (adFromStartLink() ? "ad" : "home"));
+    const [adId, setAdId] = useState(adFromStartLink);
 
     // navigate("ad", "123") or navigate("search")
     const navigate = useCallback((section, id = null) => {
